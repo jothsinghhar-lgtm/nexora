@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nexora — Self-Hosted AI Studio
 
-## Getting Started
+Nexora is a private, self-hosted AI studio built with **Next.js App Router**, **TypeScript**, **Tailwind CSS**, **Prisma**, and **SQLite**. It unifies:
 
-First, run the development server:
+1. **AI Chat & Grounded Web Search** (`/chat`) — Streaming Ollama inference, multi-model selector, saved threads, markdown/code rendering, SearXNG cited web research, and RAG document mode.
+2. **App Builder & Code Studio** (`/builder`) — Multi-file HTML/CSS/JS workspace editor, AI multi-file generation, isolated `iframe` sandbox preview (`Desktop / Tablet / Mobile`), and real ZIP export.
+3. **Video Studio** (`/video`) — Storyboard builder, scene image uploads, local `espeak-ng` TTS voiceover, real **FFmpeg** H.264/AAC MP4 export, inline player, and download.
+4. **Knowledge Base (RAG)** (`/knowledge`) — Upload `.pdf`, `.txt`, `.md`, `.csv`, and `.json` files, overlapping chunk indexing, Ollama vector embeddings with lexical TF-IDF fallback, and retrieval tester.
+5. **Autonomous Agent Mode** (`/agent`) — Bounded tool-calling runs (`web_search`, SSRF-safe `fetch_url`, `rag_search`, workspace file read/write, storyboard creation) with zero arbitrary host shell execution.
+6. **Settings & Admin Console** (`/settings`) — Live runtime diagnostics, dark/light theme toggle, admin service endpoint config, user RBAC management, and audit logs.
+
+> **Offline Demo Fallback:** When Ollama or SearXNG are unreachable and `DEMO_FALLBACK_ENABLED="true"`, Nexora remains explorable via clearly labeled **Demo Mode** responses instead of faking live AI output. Local SQLite persistence, App Builder sandbox/ZIP export, Knowledge Base RAG search, and FFmpeg + `espeak-ng` MP4 rendering execute natively without Ollama.
+
+## Quick Start (Local Development)
+
+Prerequisites: Node.js 22+, `pnpm`, and optionally `ffmpeg` + `espeak-ng` for MP4 video rendering.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+cp .env.example .env
+# Generate a real SESSION_SECRET in .env:
+# openssl rand -hex 32
+
+pnpm install
+pnpm db:push
+pnpm db:seed
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` and sign in with your seeded local account (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`; defaults in `prisma/seed.ts` are intended for local dev only — change immediately before exposing on any network).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Full Self-Hosted Stack (Docker Compose)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env
+# Set strong random SESSION_SECRET and SEARXNG_SECRET values in .env
+docker compose up -d --build
 
-## Learn More
+# Pull local Ollama models into the Ollama container:
+docker exec -it nexora-ollama ollama pull llama3.2:latest
+docker exec -it nexora-ollama ollama pull qwen2.5-coder:7b
+docker exec -it nexora-ollama ollama pull nomic-embed-text:latest
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Verification Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```

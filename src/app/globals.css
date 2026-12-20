@@ -1,26 +1,280 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #070a10;
+  --bg-sidebar: #0c111a;
+  --bg-surface: #101622;
+  --bg-elevated: #151d2d;
+  --bg-hover: #1a2437;
+  --border-subtle: #1e283b;
+  --border-strong: #2c3a54;
+  --text-primary: #f1f5f9;
+  --text-secondary: #9aa7bd;
+  --text-muted: #64748b;
+  --accent: #06b6d4;
+  --accent-bright: #22d3ee;
+  --accent-ink: #041016;
+  --accent-soft: rgba(6, 182, 212, 0.12);
+  --ok: #10b981;
+  --ok-soft: rgba(16, 185, 129, 0.12);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.12);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #f6f8fb;
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-hover: #e8eef5;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #0891b2;
+  --accent-bright: #06b6d4;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(8, 145, 178, 0.1);
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.1);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+@layer components {
+  /* Shared component primitives */
+  .nx-panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+  }
+
+  .nx-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 9px 15px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 150ms ease, transform 120ms ease, opacity 150ms ease;
+  }
+  .nx-btn-primary:hover:not(:disabled) {
+    background: var(--accent-bright);
+  }
+  .nx-btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .nx-btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .nx-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-weight: 500;
+    font-size: 13px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border-subtle);
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+  }
+  .nx-btn-secondary:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+  .nx-btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .nx-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+  }
+  .nx-btn-ghost:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .nx-input {
+    width: 100%;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .nx-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .nx-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .nx-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    white-space: nowrap;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Markdown prose inside chat & agent views */
+.nx-prose {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.nx-prose p {
+  margin: 0.55em 0;
+}
+.nx-prose p:first-child {
+  margin-top: 0;
+}
+.nx-prose p:last-child {
+  margin-bottom: 0;
+}
+.nx-prose h1,
+.nx-prose h2,
+.nx-prose h3 {
+  margin: 0.9em 0 0.4em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.nx-prose h3 {
+  font-size: 15px;
+}
+.nx-prose ul,
+.nx-prose ol {
+  margin: 0.5em 0;
+  padding-left: 1.35em;
+}
+.nx-prose li {
+  margin: 0.25em 0;
+}
+.nx-prose blockquote {
+  margin: 0.65em 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--warn);
+  background: var(--warn-soft);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.nx-prose code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12.5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 5px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.nx-prose pre {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.nx-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  white-space: pre;
+}
+.nx-prose a {
+  color: var(--accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.nx-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.7em 0;
+  font-size: 13px;
+}
+.nx-prose th,
+.nx-prose td {
+  border: 1px solid var(--border-subtle);
+  padding: 7px 10px;
+  text-align: left;
+}
+.nx-prose th {
+  background: var(--bg-elevated);
 }

@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("USER") // "ADMIN" | "USER"
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions      Session[]
+  conversations Conversation[]
+  projects      Project[]
+  documents     Document[]
+  chunks        DocumentChunk[]
+  videoProjects VideoProject[]
+  agentRuns     AgentRun[]
+  auditLogs     AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Conversation {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  mode         String    @default("CHAT") // "CHAT" | "SEARCH" | "RAG" | "AGENT"
+  model        String    @default("llama3.2:latest")
+  systemPrompt String    @default("")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  messages     Message[]
+
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // "user" | "assistant" | "system" | "tool"
+  content        String
+  metaJson       String? // JSON string: citations, toolCalls, providerSource, model, latencyMs
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String        @default("")
+  framework   String        @default("html-js")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  files       ProjectFile[]
+
+  @@index([userId, updatedAt])
+}
+
+model ProjectFile {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  path      String
+  content   String
+  language  String   @default("text")
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, path])
+  @@index([projectId])
+}
+
+model Document {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  filename   String
+  mimeType   String
+  sizeBytes  Int
+  chunkCount Int             @default(0)
+  embedMode  String          @default("lexical") // "ollama" | "lexical"
+  status     String          @default("READY") // "PROCESSING" | "READY" | "FAILED"
+  errorMsg   String?
+  createdAt  DateTime        @default(now())
+  chunks     DocumentChunk[]
+
+  @@index([userId, createdAt])
+}
+
+model DocumentChunk {
+  id            String   @id @default(cuid())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunkIndex    Int
+  content       String
+  embeddingJson String? // Optional JSON float[] vector from Ollama embeddings
+  createdAt     DateTime @default(now())
+
+  @@index([documentId, chunkIndex])
+  @@index([userId])
+}
+
+model VideoProject {
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  prompt       String       @default("")
+  aspectRatio  String       @default("16:9") // "16:9" | "9:16" | "1:1"
+  voiceEnabled Boolean      @default(true)
+  status       String       @default("DRAFT") // "DRAFT" | "RENDERING" | "READY" | "FAILED"
+  outputPath   String?
+  sizeBytes    Int?
+  durationSec  Float?
+  errorMessage String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  scenes       VideoScene[]
+
+  @@index([userId, updatedAt])
+}
+
+model VideoScene {
+  id             String       @id @default(cuid())
+  videoProjectId String
+  videoProject   VideoProject @relation(fields: [videoProjectId], references: [id], onDelete: Cascade)
+  orderIndex     Int
+  title          String
+  narration      String       @default("")
+  caption        String       @default("")
+  durationSec    Float        @default(4)
+  bgColor        String       @default("#0b1220")
+  accentColor    String       @default("#06b6d4")
+  imagePath      String?
+  createdAt      DateTime     @default(now())
+
+  @@index([videoProjectId, orderIndex])
+}
+
+model AgentRun {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId      String?
+  goal           String
+  status         String   @default("RUNNING") // "RUNNING" | "COMPLETED" | "FAILED"
+  stepsJson      String   @default("[]")
+  finalAnswer    String   @default("")
+  providerSource String   @default("demo") // "ollama" | "demo"
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

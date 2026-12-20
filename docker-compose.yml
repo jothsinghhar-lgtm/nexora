@@ -1,0 +1,50 @@
+services:
+  nexora:
+    build: .
+    container_name: nexora-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "file:/data/nexora.db"
+      SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in .env}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      ALLOW_REGISTRATION: "${ALLOW_REGISTRATION:-true}"
+      OLLAMA_BASE_URL: "http://ollama:11434"
+      SEARXNG_BASE_URL: "http://searxng:8080"
+      DEFAULT_CHAT_MODEL: "${DEFAULT_CHAT_MODEL:-llama3.2:latest}"
+      DEFAULT_CODE_MODEL: "${DEFAULT_CODE_MODEL:-qwen2.5-coder:7b}"
+      DEFAULT_EMBED_MODEL: "${DEFAULT_EMBED_MODEL:-nomic-embed-text:latest}"
+      DEMO_FALLBACK_ENABLED: "${DEMO_FALLBACK_ENABLED:-true}"
+      NEXORA_DATA_DIR: "/app/.nexora-data"
+    volumes:
+      - nexora_db:/data
+      - nexora_media:/app/.nexora-data
+    depends_on:
+      - ollama
+      - searxng
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: nexora-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: nexora-searxng
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      SEARXNG_SECRET: "${SEARXNG_SECRET:-replace-with-random-searxng-secret}"
+
+volumes:
+  nexora_db:
+  nexora_media:
+  ollama_models:
