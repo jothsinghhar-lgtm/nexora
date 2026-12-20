@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../services/openrouter.dart';
+import '../services/nexora_client.dart';
 import '../theme.dart';
 
 class NexoraMarkdownView extends StatelessWidget {
@@ -20,7 +20,7 @@ class NexoraMarkdownView extends StatelessWidget {
       if (tok.startsWith('**')) {
         spans.add(TextSpan(
           text: tok.substring(2, tok.length - 2),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: const TextStyle(fontWeight: FontWeight.w700, color: NexoraColors.textPrimary),
         ));
       } else {
         spans.add(TextSpan(
@@ -28,7 +28,7 @@ class NexoraMarkdownView extends StatelessWidget {
           style: const TextStyle(
             fontFamily: 'monospace',
             fontSize: 13.5,
-            color: NexoraColors.accentBright,
+            color: NexoraColors.accentIce,
             backgroundColor: NexoraColors.bg,
           ),
         ));
@@ -60,32 +60,38 @@ class NexoraMarkdownView extends StatelessWidget {
             trimmed.startsWith('# ')) {
           final clean = trimmed.replaceFirst(RegExp(r'^#{1,3}\s+'), '');
           blocks.add(Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
             child: Text(
               clean,
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
                 color: NexoraColors.textPrimary,
               ),
             ),
           ));
         } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
           blocks.add(Padding(
-            padding: const EdgeInsets.only(left: 4, top: 2, bottom: 2),
+            padding: const EdgeInsets.only(left: 2, top: 3, bottom: 3),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 2, right: 8),
-                  child: Text('•', style: TextStyle(color: NexoraColors.accentBright, fontSize: 15)),
+                Container(
+                  width: 5,
+                  height: 5,
+                  margin: const EdgeInsets.only(top: 9, right: 10),
+                  decoration: const BoxDecoration(
+                    color: NexoraColors.accentBright,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 Expanded(
                   child: SelectableText.rich(
                     TextSpan(
                       style: const TextStyle(
                         fontSize: 15.5,
-                        height: 1.55,
+                        height: 1.56,
                         color: NexoraColors.textPrimary,
                       ),
                       children: _inlineSpans(trimmed.substring(2)),
@@ -102,7 +108,7 @@ class NexoraMarkdownView extends StatelessWidget {
               TextSpan(
                 style: const TextStyle(
                   fontSize: 15.5,
-                  height: 1.58,
+                  height: 1.6,
                   color: NexoraColors.textPrimary,
                 ),
                 children: _inlineSpans(line),
@@ -120,20 +126,20 @@ class NexoraMarkdownView extends StatelessWidget {
       final lang = (match.group(1) ?? '').trim();
       final code = (match.group(2) ?? '').trimRight();
       blocks.add(Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
+        margin: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: NexoraColors.bg,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: NexoraColors.borderStrong),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: const BoxDecoration(
                 color: NexoraColors.elevated,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(13)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -144,12 +150,14 @@ class NexoraMarkdownView extends StatelessWidget {
                       fontFamily: 'monospace',
                       fontSize: 11.5,
                       color: NexoraColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   InkWell(
+                    borderRadius: BorderRadius.circular(8),
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: code));
+                      HapticFeedback.lightImpact();
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Code copied'),
@@ -161,9 +169,9 @@ class NexoraMarkdownView extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Row(
                         children: [
-                          Icon(Icons.copy_rounded, size: 14, color: NexoraColors.accentBright),
+                          Icon(Icons.copy_rounded, size: 14, color: NexoraColors.accentIce),
                           SizedBox(width: 4),
-                          Text('Copy', style: TextStyle(fontSize: 12, color: NexoraColors.accentBright)),
+                          Text('Copy', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: NexoraColors.accentIce)),
                         ],
                       ),
                     ),
@@ -173,13 +181,13 @@ class NexoraMarkdownView extends StatelessWidget {
             ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               child: SelectableText(
                 code,
                 style: const TextStyle(
                   fontFamily: 'monospace',
-                  fontSize: 13,
-                  height: 1.5,
+                  fontSize: 13.5,
+                  height: 1.52,
                   color: Color(0xFFE2E8F0),
                 ),
               ),
@@ -209,53 +217,97 @@ class CitationCards extends StatelessWidget {
   Widget build(BuildContext context) {
     if (citations.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(
-        children: citations.map((c) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () async {
-                final uri = Uri.tryParse(c.url);
-                if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: NexoraColors.bg,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: NexoraColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: NexoraColors.accentBright,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      c.url,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: NexoraColors.textMuted),
-                    ),
-                  ],
-                ),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6),
+            child: Text(
+              'SOURCES',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: NexoraColors.textMuted,
               ),
             ),
-          );
-        }).toList(),
+          ),
+          ...citations.map((c) {
+            final domain = c.domain.isEmpty ? 'web' : c.domain;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () async {
+                  final uri = Uri.tryParse(c.url);
+                  if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: NexoraColors.bg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: NexoraColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: NexoraColors.elevated,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          domain.substring(0, 1).toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: NexoraColors.accentIce,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              c.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: NexoraColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              domain,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: NexoraColors.accentBright,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.open_in_new_rounded, size: 16, color: NexoraColors.textMuted),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

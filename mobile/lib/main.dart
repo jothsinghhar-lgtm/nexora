@@ -2,11 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'screens/builder_screen.dart';
 import 'screens/chat_screen.dart';
-import 'screens/key_screen.dart';
 import 'screens/search_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/video_screen.dart';
 import 'services/storage.dart';
 import 'theme.dart';
+import 'widgets/nexora_mark.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,10 +42,11 @@ class NexoraHomeShell extends StatefulWidget {
 }
 
 class _NexoraHomeShellState extends State<NexoraHomeShell> {
-  int _index = 4; // Defaults to API Key tab until a key is saved once.
+  int _index = 0; // Always launches straight into Nexora Chat!
   bool _loaded = false;
   String _keyMask = '';
-  String _model = NexoraStorage.defaultModel;
+  String _cloudUrl = '';
+  String _modelId = NexoraStorage.defaultModelId;
 
   @override
   void initState() {
@@ -54,23 +56,27 @@ class _NexoraHomeShellState extends State<NexoraHomeShell> {
 
   Future<void> _bootstrap() async {
     final key = await NexoraStorage.getApiKey();
-    final model = await NexoraStorage.getModel();
+    final cloud = await NexoraStorage.getCloudUrl();
+    final model = await NexoraStorage.getModelId();
     if (!mounted) return;
     setState(() {
       _keyMask = NexoraStorage.maskKey(key);
-      _model = model;
-      _index = key.isNotEmpty ? 0 : 4;
+      _cloudUrl = cloud;
+      _modelId = model;
       _loaded = true;
     });
   }
 
-  Future<void> _refreshConfig(String newModel, {bool jumpToChat = false}) async {
+  Future<void> _refreshConfig(String modelId, {bool jumpToChat = false}) async {
     final key = await NexoraStorage.getApiKey();
+    final cloud = await NexoraStorage.getCloudUrl();
+    await NexoraStorage.saveModelId(modelId);
     if (!mounted) return;
     setState(() {
       _keyMask = NexoraStorage.maskKey(key);
-      _model = newModel;
-      if (jumpToChat && key.isNotEmpty) _index = 0;
+      _cloudUrl = cloud;
+      _modelId = modelId;
+      if (jumpToChat) _index = 0;
     });
   }
 
@@ -78,74 +84,60 @@ class _NexoraHomeShellState extends State<NexoraHomeShell> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(color: NexoraColors.accentBright),
-        ),
+        body: Center(child: NexoraLogoMark(size: 56)),
       );
     }
 
-    final hasKey = _keyMask.isNotEmpty;
+    final isConnected = _cloudUrl.isNotEmpty || _keyMask.isNotEmpty;
     final pages = [
       ChatScreen(
-        activeModel: _model,
-        hasKey: hasKey,
-        onNeedKey: () => setState(() => _index = 4),
+        activeModelId: _modelId,
+        isConnected: isConnected,
+        onModelChanged: (m) => _refreshConfig(m),
+        onNavigateTab: (i) => setState(() => _index = i),
       ),
       BuilderScreen(
-        activeModel: _model,
-        onNeedKey: () => setState(() => _index = 4),
+        activeModelId: _modelId,
+        onOpenSettings: () => setState(() => _index = 4),
       ),
       VideoScreen(
-        activeModel: _model,
-        onNeedKey: () => setState(() => _index = 4),
+        activeModelId: _modelId,
+        onOpenSettings: () => setState(() => _index = 4),
       ),
       SearchScreen(
-        activeModel: _model,
-        onNeedKey: () => setState(() => _index = 4),
+        activeModelId: _modelId,
+        onOpenSettings: () => setState(() => _index = 4),
       ),
-      KeyScreen(
-        activeModel: _model,
+      SettingsScreen(
+        activeModelId: _modelId,
         savedKeyMask: _keyMask,
-        onSaved: (m) => _refreshConfig(m, jumpToChat: true),
+        savedCloudUrl: _cloudUrl,
+        onChanged: _refreshConfig,
       ),
     ];
 
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 62,
-        title: Row(
+        title: const Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0C1522),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: NexoraColors.accent, width: 1.5),
-              ),
-              child: const Text(
-                'N',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: NexoraColors.accentBright,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Column(
+            NexoraLogoMark(size: 36),
+            SizedBox(width: 12),
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Nexora', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 Text(
-                  'OPENROUTER STUDIO',
+                  'Nexora',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                ),
+                Text(
+                  'AI STUDIO',
                   style: TextStyle(
                     fontSize: 10,
-                    letterSpacing: 1.1,
-                    color: NexoraColors.textMuted,
-                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.4,
+                    color: NexoraColors.accentBright,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -155,18 +147,27 @@ class _NexoraHomeShellState extends State<NexoraHomeShell> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: (hasKey ? NexoraColors.ok : NexoraColors.warn).withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                hasKey ? 'Ready' : 'Setup Needed',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: hasKey ? NexoraColors.ok : NexoraColors.warn,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => setState(() => _index = 4),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: (isConnected ? NexoraColors.ok : NexoraColors.accent)
+                      .withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: (isConnected ? NexoraColors.ok : NexoraColors.accent)
+                        .withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Text(
+                  isConnected ? 'Online' : 'Nexora AI',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: isConnected ? NexoraColors.ok : NexoraColors.accentIce,
+                  ),
                 ),
               ),
             ),
@@ -185,13 +186,16 @@ class _NexoraHomeShellState extends State<NexoraHomeShell> {
         child: NavigationBar(
           selectedIndex: _index,
           height: 68,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: (i) {
+            HapticFeedback.selectionClick();
+            setState(() => _index = i);
+          },
           destinations: const [
             NavigationDestination(icon: Icon(Icons.chat_bubble_outline_rounded), selectedIcon: Icon(Icons.chat_bubble_rounded), label: 'Chat'),
             NavigationDestination(icon: Icon(Icons.code_rounded), label: 'Builder'),
             NavigationDestination(icon: Icon(Icons.movie_outlined), selectedIcon: Icon(Icons.movie_rounded), label: 'Video'),
             NavigationDestination(icon: Icon(Icons.public_rounded), label: 'Search'),
-            NavigationDestination(icon: Icon(Icons.key_rounded), label: 'API Key'),
+            NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'Settings'),
           ],
         ),
       ),

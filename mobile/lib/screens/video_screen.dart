@@ -1,17 +1,18 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import '../services/openrouter.dart';
+import '../services/nexora_client.dart';
 import '../services/storage.dart';
 import '../theme.dart';
 
 class VideoScreen extends StatefulWidget {
-  final String activeModel;
-  final VoidCallback onNeedKey;
+  final String activeModelId;
+  final VoidCallback onOpenSettings;
 
   const VideoScreen({
     super.key,
-    required this.activeModel,
-    required this.onNeedKey,
+    required this.activeModelId,
+    required this.onOpenSettings,
   });
 
   @override
@@ -24,6 +25,13 @@ class _VideoScreenState extends State<VideoScreen> {
   bool _generating = false;
   String _status = '';
   bool _statusErr = false;
+
+  static const _sceneGradients = [
+    [Color(0xFF0E293D), Color(0xFF08121E)],
+    [Color(0xFF102A33), Color(0xFF09151B)],
+    [Color(0xFF122338), Color(0xFF09101C)],
+    [Color(0xFF0F2C38), Color(0xFF07131A)],
+  ];
 
   @override
   void initState() {
@@ -44,15 +52,17 @@ class _VideoScreenState extends State<VideoScreen> {
   }
 
   Future<void> _save() async {
+    HapticFeedback.lightImpact();
     await NexoraStorage.saveScenes(_scenes);
     if (!mounted) return;
     setState(() {
-      _status = 'Saved ${_scenes.length} scene(s) on device.';
+      _status = 'Saved ${_scenes.length} scene(s) locally.';
       _statusErr = false;
     });
   }
 
   void _addScene() {
+    HapticFeedback.selectionClick();
     setState(() {
       _scenes.add({
         'title': 'Scene ${_scenes.length + 1}',
@@ -66,22 +76,23 @@ class _VideoScreenState extends State<VideoScreen> {
     final topic = _topic.text.trim();
     if (topic.isEmpty || _generating) return;
 
+    final cloudUrl = await NexoraStorage.getCloudUrl();
     final apiKey = await NexoraStorage.getApiKey();
-    if (apiKey.isEmpty) {
-      widget.onNeedKey();
+    if (cloudUrl.isEmpty && apiKey.isEmpty) {
+      widget.onOpenSettings();
       return;
     }
 
+    HapticFeedback.lightImpact();
     setState(() {
       _generating = true;
-      _status = 'Drafting storyboard with ${widget.activeModel}…';
+      _status = 'Generating storyboard with ${NexoraStorage.tierForId(widget.activeModelId).label}…';
       _statusErr = false;
     });
 
     try {
-      final raw = await OpenRouterClient.completeOnce(
-        apiKey: apiKey,
-        model: widget.activeModel,
+      final raw = await NexoraClient.completeOnce(
+        modelId: widget.activeModelId,
         messages: [
           {
             'role': 'system',
@@ -106,7 +117,7 @@ class _VideoScreenState extends State<VideoScreen> {
         });
         await _save();
       } else {
-        throw Exception('Model did not return a JSON scene list.');
+        throw Exception('Could not generate scenes. Please try again.');
       }
     } catch (e) {
       if (!mounted) return;
@@ -121,31 +132,57 @@ class _VideoScreenState extends State<VideoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final totalSec = _scenes.fold<num>(
+      0,
+      (sum, s) => sum + ((s['duration'] is num) ? (s['duration'] as num) : 4),
+    );
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'AI Video Storyboard Studio',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Nexora Video Studio',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: NexoraColors.accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${_scenes.length} scenes · ${totalSec}s',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: NexoraColors.accentIce,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Generate multi-scene scripts and narration via OpenRouter. Real FFmpeg + espeak-ng MP4 encoding runs on the optional self-hosted Nexora server.',
-                  style: TextStyle(fontSize: 13.5, color: NexoraColors.textSecondary, height: 1.45),
+                  'Generate polished multi-scene scripts and visual storyboards. Export full H.264 MP4 renders when linked to a Nexora server.',
+                  style: TextStyle(fontSize: 13.5, color: NexoraColors.textSecondary, height: 1.48),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: _topic,
-                        decoration: const InputDecoration(hintText: 'Video topic…'),
+                        onSubmitted: (_) => _generateScript(),
+                        decoration: const InputDecoration(hintText: 'Enter your video topic…'),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -157,7 +194,7 @@ class _VideoScreenState extends State<VideoScreen> {
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2, color: NexoraColors.accentInk),
                             )
-                          : const Text('Script'),
+                          : const Text('Generate'),
                     ),
                   ],
                 ),
@@ -171,78 +208,127 @@ class _VideoScreenState extends State<VideoScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
-                ..._scenes.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final sc = entry.value;
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: NexoraColors.bg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: NexoraColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'SCENE ${i + 1}',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: NexoraColors.accentBright,
-                              ),
-                            ),
-                            if (_scenes.length > 1)
-                              InkWell(
-                                onTap: () => setState(() => _scenes.removeAt(i)),
-                                child: const Text(
-                                  'Remove',
-                                  style: TextStyle(fontSize: 12, color: NexoraColors.danger),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          key: ValueKey('title_${i}_${sc['title']}'),
-                          initialValue: (sc['title'] ?? '').toString(),
-                          onChanged: (v) => _scenes[i]['title'] = v,
-                          decoration: const InputDecoration(hintText: 'Scene title'),
-                        ),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          key: ValueKey('cap_${i}_${sc['caption']}'),
-                          initialValue: (sc['caption'] ?? '').toString(),
-                          onChanged: (v) => _scenes[i]['caption'] = v,
-                          maxLines: 2,
-                          decoration: const InputDecoration(hintText: 'Caption / narration'),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _addScene,
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Add Scene'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(onPressed: _save, child: const Text('Save')),
-                  ],
-                ),
               ],
             ),
           ),
         ),
+        const SizedBox(height: 14),
+        ..._scenes.asMap().entries.map((entry) {
+          final i = entry.key;
+          final sc = entry.value;
+          final grad = _sceneGradients[i % _sceneGradients.length];
+          final dur = (sc['duration'] is num) ? sc['duration'] : 4;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: NexoraColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: NexoraColors.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 76,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: grad),
+                    border: const Border(bottom: BorderSide(color: NexoraColors.border)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: NexoraColors.accent.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: NexoraColors.accentBright.withValues(alpha: 0.45)),
+                        ),
+                        child: Text(
+                          '0${i + 1}',
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontWeight: FontWeight.w800,
+                            color: NexoraColors.accentIce,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          (sc['title'] ?? 'Scene ${i + 1}').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: NexoraColors.bg.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text('${dur}s', style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace', color: NexoraColors.textSecondary)),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        key: ValueKey('title_${i}_${sc['title']}'),
+                        initialValue: (sc['title'] ?? '').toString(),
+                        onChanged: (v) => _scenes[i]['title'] = v,
+                        decoration: const InputDecoration(labelText: 'Scene Title'),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: ValueKey('cap_${i}_${sc['caption']}'),
+                        initialValue: (sc['caption'] ?? '').toString(),
+                        onChanged: (v) => _scenes[i]['caption'] = v,
+                        maxLines: 2,
+                        decoration: const InputDecoration(labelText: 'Caption / Narration'),
+                      ),
+                      if (_scenes.length > 1)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () => setState(() => _scenes.removeAt(i)),
+                            child: const Text('Remove scene', style: TextStyle(color: NexoraColors.danger, fontSize: 12.5)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _addScene,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add Scene'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: _save,
+                icon: const Icon(Icons.check_rounded, size: 18),
+                label: const Text('Save Storyboard'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
       ],
     );
   }
