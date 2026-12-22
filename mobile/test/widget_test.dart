@@ -8,7 +8,7 @@ void main() {
     await tester.pumpWidget(const NexoraApp());
     await tester.pumpAndSettle();
     expect(find.text('Nexora'), findsOneWidget);
-    expect(find.text('What should we build?'), findsOneWidget);
+    expect(find.text('What can I help with?'), findsOneWidget);
     expect(find.textContaining('OpenRouter'), findsNothing);
     expect(find.textContaining('openrouter'), findsNothing);
   });

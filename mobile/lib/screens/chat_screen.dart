@@ -109,7 +109,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 const Text(
-                  'Choose Nexora Intelligence',
+                  'Model',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
@@ -128,11 +128,11 @@ class _ChatScreenState extends State<ChatScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
                           color: selected
-                              ? NexoraColors.accent.withValues(alpha: 0.14)
-                              : NexoraColors.surface,
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : NexoraColors.elevated.withValues(alpha: 0.5),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: selected ? NexoraColors.accentBright : NexoraColors.border,
+                            color: selected ? Colors.white54 : NexoraColors.border,
                           ),
                         ),
                         child: Row(
@@ -143,12 +143,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                 children: [
                                   Text(
                                     tier.label,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: selected
-                                          ? NexoraColors.accentIce
-                                          : NexoraColors.textPrimary,
+                                      fontWeight: FontWeight.w600,
+                                      color: NexoraColors.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -163,7 +161,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ),
                             if (selected)
-                              const Icon(Icons.check_circle_rounded, color: NexoraColors.accentBright, size: 20),
+                              const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                           ],
                         ),
                       ),
@@ -281,135 +279,85 @@ class _ChatScreenState extends State<ChatScreen> {
     final quickActions = [
       (
         icon: Icons.code_rounded,
-        title: 'Build an App',
-        sub: 'Interactive HTML/JS sandbox',
+        label: 'Build an app',
+        color: const Color(0xFF38BDF8),
         onTap: () => widget.onNavigateTab(1),
       ),
       (
         icon: Icons.public_rounded,
-        title: 'Search the Web',
-        sub: 'Live answers with sources',
+        label: 'Search the web',
+        color: const Color(0xFF10A37F),
         onTap: () => widget.onNavigateTab(3),
       ),
       (
-        icon: Icons.movie_rounded,
-        title: 'Video Script',
-        sub: 'Draft a 4-scene storyboard',
+        icon: Icons.movie_outlined,
+        label: 'Video script',
+        color: const Color(0xFFA78BFA),
         onTap: () => widget.onNavigateTab(2),
       ),
       (
-        icon: Icons.auto_awesome_rounded,
-        title: 'Ask Nexora',
-        sub: 'Design a startup launch plan',
+        icon: Icons.lightbulb_outline_rounded,
+        label: 'Make a plan',
+        color: const Color(0xFFFBBF24),
         onTap: () => _send('Give me a sharp 5-step launch plan for a mobile AI app.'),
       ),
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: const Alignment(0, -0.7),
-          radius: 0.95,
-          colors: [
-            NexoraColors.accent.withValues(alpha: 0.14),
-            NexoraColors.bg,
-          ],
-        ),
-      ),
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const NexoraLogoMark(size: 68),
-              const SizedBox(height: 18),
-              const Text(
-                'What should we build?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.7,
-                  color: NexoraColors.textPrimary,
-                ),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'What can I help with?',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.5,
+                color: NexoraColors.textPrimary,
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Fast streaming intelligence for chat, live apps, web research, and video scripts.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  height: 1.5,
-                  color: NexoraColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 24),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.32,
-                children: quickActions.map((qa) {
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      qa.onTap();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        gradient: NexoraColors.cardSheen,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: NexoraColors.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: NexoraColors.accent.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(qa.icon, size: 18, color: NexoraColors.accentIce),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                qa.title,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: NexoraColors.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                qa.sub,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: NexoraColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+            ),
+            const SizedBox(height: 22),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 10,
+              children: quickActions.map((qa) {
+                return InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    qa.onTap();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.elevated.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: NexoraColors.border),
                     ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(qa.icon, size: 17, color: qa.color),
+                        const SizedBox(width: 8),
+                        Text(
+                          qa.label,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: NexoraColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ),
       ),
     );
@@ -420,43 +368,34 @@ class _ChatScreenState extends State<ChatScreen> {
     final tier = NexoraStorage.tierForId(widget.activeModelId);
     return Column(
       children: [
-        // Top minimal model bar
+        // Minimal ChatGPT-style top bar
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: const BoxDecoration(
-            color: NexoraColors.sidebar,
-            border: Border(bottom: BorderSide(color: NexoraColors.border)),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          color: NexoraColors.bg,
           child: Row(
             children: [
               InkWell(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(12),
                 onTap: _showModelPicker,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: NexoraColors.surface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: NexoraColors.borderStrong),
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: widget.isConnected ? NexoraColors.ok : NexoraColors.warn,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
                       Text(
                         tier.label,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: NexoraColors.textPrimary,
+                        ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: NexoraColors.textMuted),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 20,
+                        color: NexoraColors.textMuted,
+                      ),
                     ],
                   ),
                 ),
@@ -466,160 +405,144 @@ class _ChatScreenState extends State<ChatScreen> {
                 IconButton(
                   onPressed: _clear,
                   tooltip: 'New chat',
-                  icon: const Icon(Icons.edit_note_rounded, size: 22, color: NexoraColors.textSecondary),
+                  icon: const Icon(
+                    Icons.edit_square,
+                    size: 20,
+                    color: NexoraColors.textSecondary,
+                  ),
                 ),
             ],
           ),
         ),
 
-        // Welcome hero or streaming message list
+        // Welcome hero or borderless ChatGPT message feed
         Expanded(
           child: _messages.isEmpty
               ? _buildWelcomeHero()
               : ListView.builder(
                   controller: _scroll,
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   itemCount: _messages.length,
                   itemBuilder: (context, idx) {
                     final msg = _messages[idx];
                     final isUser = msg['role'] == 'user';
                     final isErr = msg['err'] == true;
                     final text = (msg['text'] ?? '').toString();
-                    final meta = (msg['meta'] ?? (isUser ? 'You' : 'Nexora')).toString();
                     final citations = _parseCitations(msg['citations']);
 
-                    return Align(
-                      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(
-                        width: isUser ? null : double.infinity,
-                        constraints: isUser
-                            ? BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.84)
-                            : null,
-                        margin: const EdgeInsets.only(bottom: 14),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(
-                          gradient: isUser
-                              ? const LinearGradient(
-                                  colors: [Color(0xFF17263E), Color(0xFF132035)],
-                                )
-                              : null,
-                          color: isErr
-                              ? NexoraColors.danger.withValues(alpha: 0.14)
-                              : isUser
-                                  ? null
-                                  : NexoraColors.surface,
-                          borderRadius: BorderRadius.only(
-                            topLeft: const Radius.circular(18),
-                            topRight: const Radius.circular(18),
-                            bottomLeft: Radius.circular(isUser ? 18 : 5),
-                            bottomRight: Radius.circular(isUser ? 5 : 18),
+                    if (isUser) {
+                      return Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.of(context).size.width * 0.78,
                           ),
-                          border: Border.all(
-                            color: isErr
-                                ? NexoraColors.danger.withValues(alpha: 0.45)
-                                : isUser
-                                    ? NexoraColors.borderStrong
-                                    : NexoraColors.border,
+                          margin: const EdgeInsets.only(bottom: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: NexoraColors.elevated,
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    meta.toUpperCase(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.7,
-                                      color: NexoraColors.textMuted,
-                                    ),
-                                  ),
-                                ),
-                                if (!isUser && !isErr && text.isNotEmpty)
-                                  InkWell(
-                                    onTap: () {
-                                      Clipboard.setData(ClipboardData(text: text));
-                                      HapticFeedback.lightImpact();
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Copied'),
-                                          duration: Duration(seconds: 1),
-                                        ),
-                                      );
-                                    },
-                                    child: const Text(
-                                      'Copy',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: NexoraColors.accentIce,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                          child: SelectableText(
+                            text,
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              height: 1.5,
+                              color: NexoraColors.textPrimary,
                             ),
-                            const SizedBox(height: 7),
-                            if (isUser || isErr)
-                              SelectableText(
-                                text,
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  height: 1.56,
-                                  color: isErr ? const Color(0xFFFECACA) : NexoraColors.textPrimary,
-                                ),
-                              )
-                            else if (text.isEmpty && _streaming)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 6),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: NexoraColors.accentBright,
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      'Nexora is thinking…',
-                                      style: TextStyle(color: NexoraColors.textSecondary, fontSize: 14),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            else
-                              NexoraMarkdownView(text: text),
-                            if (citations.isNotEmpty) CitationCards(citations: citations),
-                          ],
+                          ),
                         ),
+                      );
+                    }
+
+                    return Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (isErr)
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: NexoraColors.danger.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: NexoraColors.danger.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: SelectableText(
+                                text,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  height: 1.5,
+                                  color: Color(0xFFFECACA),
+                                ),
+                              ),
+                            )
+                          else if (text.isEmpty && _streaming)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  NexoraLogoMark(size: 22),
+                                  SizedBox(width: 10),
+                                  SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: NexoraColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            NexoraMarkdownView(text: text),
+                          if (citations.isNotEmpty) CitationCards(citations: citations),
+                          if (!isErr && text.isNotEmpty && !_streaming)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () {
+                                  Clipboard.setData(ClipboardData(text: text));
+                                  HapticFeedback.lightImpact();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Copied'),
+                                      duration: Duration(seconds: 1),
+                                    ),
+                                  );
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                  child: Icon(
+                                    Icons.copy_rounded,
+                                    size: 16,
+                                    color: NexoraColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     );
                   },
                 ),
         ),
 
-        // Floating pill composer
+        // ChatGPT-style floating pill composer
         Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-          decoration: const BoxDecoration(
-            color: NexoraColors.sidebar,
-            border: Border(top: BorderSide(color: NexoraColors.border)),
-          ),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          color: NexoraColors.bg,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(
-              color: NexoraColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: NexoraColors.borderStrong),
+              color: NexoraColors.elevated,
+              borderRadius: BorderRadius.circular(28),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -629,33 +552,34 @@ class _ChatScreenState extends State<ChatScreen> {
                     HapticFeedback.selectionClick();
                     setState(() => _webSearch = !_webSearch);
                   },
-                  tooltip: 'Toggle live web search',
+                  tooltip: 'Search the web',
                   style: IconButton.styleFrom(
                     backgroundColor: _webSearch
-                        ? NexoraColors.accent.withValues(alpha: 0.2)
+                        ? Colors.white.withValues(alpha: 0.14)
                         : Colors.transparent,
                   ),
                   icon: Icon(
                     Icons.public_rounded,
                     size: 21,
-                    color: _webSearch ? NexoraColors.accentIce : NexoraColors.textMuted,
+                    color: _webSearch ? Colors.white : NexoraColors.textMuted,
                   ),
                 ),
                 Expanded(
                   child: TextField(
                     controller: _input,
                     minLines: 1,
-                    maxLines: 4,
+                    maxLines: 5,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),
-                    style: const TextStyle(fontSize: 15.5),
+                    style: const TextStyle(fontSize: 15.5, color: NexoraColors.textPrimary),
                     decoration: InputDecoration(
                       filled: false,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-                      hintText: _webSearch ? 'Search & ask Nexora…' : 'Message Nexora…',
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
+                      hintText: _webSearch ? 'Search the web…' : 'Ask anything',
+                      hintStyle: const TextStyle(color: NexoraColors.textMuted, fontSize: 15.5),
                     ),
                   ),
                 ),
@@ -664,20 +588,16 @@ class _ChatScreenState extends State<ChatScreen> {
                   borderRadius: BorderRadius.circular(999),
                   onTap: _streaming ? _stop : () => _send(),
                   child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: _streaming ? null : NexoraColors.brandGradient,
-                      color: _streaming ? NexoraColors.danger.withValues(alpha: 0.18) : null,
-                      border: _streaming
-                          ? Border.all(color: NexoraColors.danger.withValues(alpha: 0.6))
-                          : null,
+                      color: Colors.white,
                     ),
                     child: Icon(
                       _streaming ? Icons.stop_rounded : Icons.arrow_upward_rounded,
-                      color: _streaming ? NexoraColors.danger : NexoraColors.accentInk,
-                      size: 22,
+                      color: const Color(0xFF0D0D0D),
+                      size: 21,
                     ),
                   ),
                 ),
