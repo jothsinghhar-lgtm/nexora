@@ -36,6 +36,12 @@ class NexoraStorage {
       upstream: 'openrouter/free',
     ),
     NexoraModelTier(
+      id: 'nexora-auto-code',
+      label: 'Nexora Auto Code',
+      subtitle: 'Smart coding agent router',
+      upstream: 'openrouter/auto-code',
+    ),
+    NexoraModelTier(
       id: 'nexora-fast',
       label: 'Nexora Fast',
       subtitle: 'Ultra-responsive everyday chat',
@@ -64,6 +70,24 @@ class NexoraStorage {
       label: 'Nexora Deep',
       subtitle: 'Structured reasoning & plans',
       upstream: 'deepseek/deepseek-chat',
+    ),
+    NexoraModelTier(
+      id: 'nexora-deepseek-r1',
+      label: 'Nexora Reasoning',
+      subtitle: 'Deep step-by-step thinking',
+      upstream: 'deepseek/deepseek-r1',
+    ),
+    NexoraModelTier(
+      id: 'nexora-kimi',
+      label: 'Nexora Kimi',
+      subtitle: 'Long-context coding & research',
+      upstream: 'moonshotai/kimi-k2',
+    ),
+    NexoraModelTier(
+      id: 'nexora-nemotron',
+      label: 'Nexora Nemotron',
+      subtitle: 'High-speed open-weight model',
+      upstream: 'nvidia/llama-3.1-nemotron-70b-instruct',
     ),
   ];
 

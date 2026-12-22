@@ -13,6 +13,12 @@ export const NEXORA_MODEL_PRESETS: NexoraModelPreset[] = [
     upstream: "openrouter/free",
   },
   {
+    id: "nexora-auto-code",
+    label: "Nexora Auto Code",
+    subtitle: "Smart coding agent router",
+    upstream: "openrouter/auto-code",
+  },
+  {
     id: "nexora-fast",
     label: "Nexora Fast",
     subtitle: "Low latency everyday chat",
@@ -41,6 +47,24 @@ export const NEXORA_MODEL_PRESETS: NexoraModelPreset[] = [
     label: "Nexora Deep",
     subtitle: "Analysis & structured plans",
     upstream: "deepseek/deepseek-chat",
+  },
+  {
+    id: "nexora-deepseek-r1",
+    label: "Nexora Reasoning",
+    subtitle: "Deep step-by-step thinking",
+    upstream: "deepseek/deepseek-r1",
+  },
+  {
+    id: "nexora-kimi",
+    label: "Nexora Kimi",
+    subtitle: "Long-context coding & research",
+    upstream: "moonshotai/kimi-k2",
+  },
+  {
+    id: "nexora-nemotron",
+    label: "Nexora Nemotron",
+    subtitle: "High-speed open-weight model",
+    upstream: "nvidia/llama-3.1-nemotron-70b-instruct",
   },
 ];
 

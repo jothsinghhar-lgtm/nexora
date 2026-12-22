@@ -113,61 +113,68 @@ class _ChatScreenState extends State<ChatScreen> {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
-                ...NexoraStorage.modelTiers.map((tier) {
-                  final selected = tier.id == widget.activeModelId;
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        Navigator.pop(ctx);
-                        widget.onModelChanged(tier.id);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : NexoraColors.elevated.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: selected ? Colors.white54 : NexoraColors.border,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: NexoraStorage.modelTiers.map((tier) {
+                        final selected = tier.id == widget.activeModelId;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              Navigator.pop(ctx);
+                              widget.onModelChanged(tier.id);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : NexoraColors.elevated.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: selected ? Colors.white54 : NexoraColors.border,
+                                ),
+                              ),
+                              child: Row(
                                 children: [
-                                  Text(
-                                    tier.label,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: NexoraColors.textPrimary,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          tier.label,
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: NexoraColors.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          tier.subtitle,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: NexoraColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    tier.subtitle,
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: NexoraColors.textSecondary,
-                                    ),
-                                  ),
+                                  if (selected)
+                                    const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                                 ],
                               ),
                             ),
-                            if (selected)
-                              const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                      }).toList(),
                     ),
-                  );
-                }),
+                  ),
+                ),
               ],
             ),
           ),
