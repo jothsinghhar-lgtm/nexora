@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "yttriferous-artifact-btpdm",
+    "production": "yttriferous-artifact-btpdm"
+  }
+}
