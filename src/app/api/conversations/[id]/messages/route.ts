@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRuntimeConfig } from "@/lib/ai/config";
 import { buildDemoChatResponse, buildDemoSearchResults } from "@/lib/ai/demo-fallback";
+import {
+  buildOpenRouterHeaders,
+  getOpenRouterServerKey,
+  resolveUpstreamModel,
+} from "@/lib/ai/nexora-cloud";
 import { checkOllamaHealth, ollamaChatStream, type ChatTurn } from "@/lib/ai/ollama";
 import { searchUserDocuments, type RagMatch } from "@/lib/ai/rag";
 import { checkSearxngHealth, searxngSearch, type SearchResult } from "@/lib/ai/searxng";
@@ -100,12 +105,14 @@ export async function POST(
 
   const ollamaHealth = await checkOllamaHealth(config.ollamaBaseUrl, 2000);
   const canUseOllama = ollamaHealth.online;
+  const cloudApiKey = getOpenRouterServerKey();
+  const canUseCloud = !canUseOllama && cloudApiKey.length > 0;
 
-  if (!canUseOllama && !config.demoFallbackEnabled) {
+  if (!canUseOllama && !canUseCloud && !config.demoFallbackEnabled) {
     return NextResponse.json(
       {
         error:
-          "Ollama is currently offline and Demo Fallback Mode is disabled. Start Ollama or enable fallback in Settings.",
+          "Neither Ollama nor Nexora Cloud is configured, and Demo Fallback Mode is disabled.",
         userMessage: userMsg,
       },
       { status: 503 }
@@ -115,7 +122,7 @@ export async function POST(
   // Construct system prompt with live web search or RAG context.
   const systemParts: string[] = [
     conversation.systemPrompt.trim() ||
-      "You are Nexora, a precise, helpful, self-hosted AI assistant. Format responses cleanly with Markdown.",
+      "You are Nexora, a precise, helpful AI assistant. Format responses cleanly with Markdown.",
   ];
 
   if (mode === "SEARCH" && citations.length > 0) {
@@ -149,7 +156,11 @@ export async function POST(
   ];
 
   const encoder = new TextEncoder();
-  const providerSource: "ollama" | "demo" = canUseOllama ? "ollama" : "demo";
+  const providerSource: "ollama" | "cloud" | "demo" = canUseOllama
+    ? "ollama"
+    : canUseCloud
+      ? "cloud"
+      : "demo";
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -185,6 +196,58 @@ export async function POST(
           })) {
             fullText += chunk;
             sendEvent({ type: "delta", text: chunk });
+          }
+        } else if (canUseCloud) {
+          const upstreamModel = resolveUpstreamModel(model);
+          const payload: Record<string, unknown> = {
+            model: upstreamModel,
+            messages: turns,
+            stream: true,
+          };
+          if (mode === "SEARCH" && searchSource !== "searxng") {
+            payload.tools = [{ type: "openrouter:web_search" }];
+          }
+
+          const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: buildOpenRouterHeaders(cloudApiKey, true),
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(90_000),
+          });
+
+          if (!upstream.ok || !upstream.body) {
+            throw new Error(`Nexora Cloud error (HTTP ${upstream.status}).`);
+          }
+
+          const reader = upstream.body.getReader();
+          const decoder = new TextDecoder();
+          let sseBuffer = "";
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            sseBuffer += decoder.decode(value, { stream: true });
+            const lines = sseBuffer.split("\n");
+            sseBuffer = lines.pop() ?? "";
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith("data:")) continue;
+              const raw = trimmed.slice(5).trim();
+              if (!raw || raw === "[DONE]") continue;
+              try {
+                const json = JSON.parse(raw) as {
+                  choices?: Array<{
+                    delta?: { content?: string };
+                  }>;
+                };
+                const deltaText = json.choices?.[0]?.delta?.content;
+                if (deltaText) {
+                  fullText += deltaText;
+                  sendEvent({ type: "delta", text: deltaText });
+                }
+              } catch {
+                // Skip non-JSON SSE keep-alive lines.
+              }
+            }
           }
         } else {
           const demoText = buildDemoChatResponse({
