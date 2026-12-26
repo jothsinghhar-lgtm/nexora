@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { McpPluginsPanel } from "./McpPluginsPanel";
 import { StudioShell, type ShellUser } from "./StudioShell";
 import { useTheme } from "./ThemeProvider";
 
@@ -486,6 +487,7 @@ export function SettingsWorkspace({ user }: { user: ShellUser }) {
             </section>
           </div>
         )}
+        <McpPluginsPanel />
       </div>
     </StudioShell>
   );
