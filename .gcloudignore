@@ -9,10 +9,10 @@ coverage/
 *.map
 *.d.ts
 *.tsbuildinfo
-android/
-mobile/
-tests/
-searxng/
-docker-compose.yml
-Dockerfile
-README.md
+/android/
+/mobile/
+/tests/
+/searxng/
+/docker-compose.yml
+/Dockerfile
+/README.md
