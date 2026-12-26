@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'screens/auth_screen.dart';
 import 'screens/builder_screen.dart';
 import 'screens/chat_screen.dart';
 import 'screens/search_screen.dart';
@@ -44,6 +45,7 @@ class NexoraHomeShell extends StatefulWidget {
 class _NexoraHomeShellState extends State<NexoraHomeShell> {
   int _index = 0; // Always launches straight into Nexora Chat!
   bool _loaded = false;
+  Map<String, String>? _authUser;
   String _keyMask = '';
   String _cloudUrl = '';
   String _modelId = NexoraStorage.defaultModelId;
@@ -55,11 +57,13 @@ class _NexoraHomeShellState extends State<NexoraHomeShell> {
   }
 
   Future<void> _bootstrap() async {
+    final authUser = await NexoraStorage.getAuthUser();
     final key = await NexoraStorage.getApiKey();
     final cloud = await NexoraStorage.getCloudUrl();
     final model = await NexoraStorage.getModelId();
     if (!mounted) return;
     setState(() {
+      _authUser = authUser;
       _keyMask = NexoraStorage.maskKey(key);
       _cloudUrl = cloud;
       _modelId = model;
@@ -85,6 +89,15 @@ class _NexoraHomeShellState extends State<NexoraHomeShell> {
     if (!_loaded) {
       return const Scaffold(
         body: Center(child: NexoraLogoMark(size: 56)),
+      );
+    }
+
+    if (_authUser == null) {
+      return AuthScreen(
+        onAuthenticated: () async {
+          final authUser = await NexoraStorage.getAuthUser();
+          if (mounted) setState(() => _authUser = authUser);
+        },
       );
     }
 

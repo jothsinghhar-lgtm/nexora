@@ -22,6 +22,7 @@ class NexoraStorage {
   static const _kChat = 'nexora_chat_history_v3';
   static const _kCode = 'nexora_builder_code';
   static const _kScenes = 'nexora_video_scenes';
+  static const _kAuthUser = 'nexora_auth_user_v1';
 
   // Optional compile-time keyless backend URL: flutter build apk --dart-define=NEXORA_API_BASE=https://...
   static const String envCloudBase = String.fromEnvironment('NEXORA_API_BASE', defaultValue: '');
@@ -242,5 +243,45 @@ class NexoraStorage {
   static Future<void> saveScenes(List<Map<String, dynamic>> scenes) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kScenes, jsonEncode(scenes));
+  }
+
+  static Future<Map<String, String>?> getAuthUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kAuthUser);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final email = (decoded['email'] ?? '').toString().trim();
+        if (email.isEmpty) return null;
+        return {
+          'email': email,
+          'name': (decoded['name'] ?? '').toString(),
+          'role': (decoded['role'] ?? 'USER').toString(),
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> saveAuthUser({
+    required String email,
+    required String name,
+    String role = 'USER',
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kAuthUser,
+      jsonEncode({
+        'email': email.trim().toLowerCase(),
+        'name': name.trim(),
+        'role': role,
+      }),
+    );
+  }
+
+  static Future<void> clearAuthUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kAuthUser);
   }
 }
