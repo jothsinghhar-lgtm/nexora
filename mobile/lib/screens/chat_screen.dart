@@ -31,37 +31,64 @@ class _ChatScreenState extends State<ChatScreen> {
   List<Map<String, dynamic>> _messages = [];
   bool _webSearch = false;
   bool _streaming = false;
+  bool _isNearBottom = true;
+  bool _showScrollBtn = false;
   http.Client? _activeClient;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _load();
   }
 
   @override
   void dispose() {
     _activeClient?.close();
+    _scroll.removeListener(_onScroll);
     _input.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final distance = _scroll.position.maxScrollExtent - _scroll.position.pixels;
+    final nearBottom = distance < 120;
+    if (nearBottom != _isNearBottom || (_showScrollBtn != (!nearBottom && _messages.isNotEmpty))) {
+      setState(() {
+        _isNearBottom = nearBottom;
+        _showScrollBtn = !nearBottom && _messages.isNotEmpty;
+      });
+    }
   }
 
   Future<void> _load() async {
     final loaded = await NexoraStorage.loadChat();
     if (!mounted) return;
     setState(() => _messages = loaded);
-    _scrollToBottom();
+    _scrollToBottom(force: true, animate: false);
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool force = false, bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
+      if (!_scroll.hasClients) return;
+      if (!force && !_isNearBottom) return;
+      final target = _scroll.position.maxScrollExtent;
+      if (animate) {
         _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
+          target,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
         );
+      } else {
+        _scroll.jumpTo(target);
+      }
+      if (force && _showScrollBtn && mounted) {
+        setState(() {
+          _isNearBottom = true;
+          _showScrollBtn = false;
+        });
       }
     });
   }
@@ -70,6 +97,9 @@ class _ChatScreenState extends State<ChatScreen> {
     HapticFeedback.lightImpact();
     _activeClient?.close();
     _activeClient = null;
+    if (_streaming && mounted) {
+      setState(() => _streaming = false);
+    }
   }
 
   Future<void> _clear() async {
@@ -85,6 +115,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void _showModelPicker() {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: NexoraColors.sidebar,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -227,8 +258,10 @@ class _ChatScreenState extends State<ChatScreen> {
       _messages.add(userMsg);
       _messages.add(botMsg);
       _streaming = true;
+      _isNearBottom = true;
+      _showScrollBtn = false;
     });
-    _scrollToBottom();
+    _scrollToBottom(force: true, animate: true);
 
     final client = http.Client();
     _activeClient = client;
@@ -259,7 +292,7 @@ class _ChatScreenState extends State<ChatScreen> {
           _streaming = false;
         }
       });
-      _scrollToBottom();
+      _scrollToBottom(animate: false);
     }
 
     _activeClient = null;
@@ -426,118 +459,168 @@ class _ChatScreenState extends State<ChatScreen> {
         Expanded(
           child: _messages.isEmpty
               ? _buildWelcomeHero()
-              : ListView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  itemCount: _messages.length,
-                  itemBuilder: (context, idx) {
-                    final msg = _messages[idx];
-                    final isUser = msg['role'] == 'user';
-                    final isErr = msg['err'] == true;
-                    final text = (msg['text'] ?? '').toString();
-                    final citations = _parseCitations(msg['citations']);
+              : Stack(
+                  children: [
+                    ListView.builder(
+                      controller: _scroll,
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, idx) {
+                        final msg = _messages[idx];
+                        final isUser = msg['role'] == 'user';
+                        final isErr = msg['err'] == true;
+                        final isLast = idx == _messages.length - 1;
+                        final text = (msg['text'] ?? '').toString();
+                        final citations = _parseCitations(msg['citations']);
 
-                    if (isUser) {
-                      return Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.78,
-                          ),
-                          margin: const EdgeInsets.only(bottom: 18),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: NexoraColors.elevated,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: SelectableText(
-                            text,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              height: 1.5,
-                              color: NexoraColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-
-                    return Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.only(bottom: 22),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (isErr)
-                            Container(
-                              padding: const EdgeInsets.all(14),
+                        if (isUser) {
+                          return Align(
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              constraints: BoxConstraints(
+                                maxWidth: MediaQuery.of(context).size.width * 0.78,
+                              ),
+                              margin: const EdgeInsets.only(bottom: 18),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                               decoration: BoxDecoration(
-                                color: NexoraColors.danger.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: NexoraColors.danger.withValues(alpha: 0.45),
-                                ),
+                                color: NexoraColors.elevated,
+                                borderRadius: BorderRadius.circular(20),
                               ),
                               child: SelectableText(
                                 text,
                                 style: const TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 15.5,
                                   height: 1.5,
-                                  color: Color(0xFFFECACA),
-                                ),
-                              ),
-                            )
-                          else if (text.isEmpty && _streaming)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  NexoraLogoMark(size: 22),
-                                  SizedBox(width: 10),
-                                  SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: NexoraColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          else
-                            NexoraMarkdownView(text: text),
-                          if (citations.isNotEmpty) CitationCards(citations: citations),
-                          if (!isErr && text.isNotEmpty && !_streaming)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () {
-                                  Clipboard.setData(ClipboardData(text: text));
-                                  HapticFeedback.lightImpact();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Copied'),
-                                      duration: Duration(seconds: 1),
-                                    ),
-                                  );
-                                },
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                                  child: Icon(
-                                    Icons.copy_rounded,
-                                    size: 16,
-                                    color: NexoraColors.textMuted,
-                                  ),
+                                  color: NexoraColors.textPrimary,
                                 ),
                               ),
                             ),
-                        ],
+                          );
+                        }
+
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 22),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (isErr)
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: NexoraColors.danger.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: NexoraColors.danger.withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                  child: SelectableText(
+                                    text,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      height: 1.5,
+                                      color: Color(0xFFFECACA),
+                                    ),
+                                  ),
+                                )
+                              else if (text.isEmpty && _streaming)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 8),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      NexoraLogoMark(size: 22),
+                                      SizedBox(width: 10),
+                                      SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: NexoraColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                NexoraMarkdownView(text: text),
+                              if (citations.isNotEmpty) CitationCards(citations: citations),
+                              if (!isErr && text.isNotEmpty && !(isLast && _streaming))
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () {
+                                      Clipboard.setData(ClipboardData(text: text));
+                                      HapticFeedback.lightImpact();
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Copied'),
+                                          duration: Duration(seconds: 1),
+                                        ),
+                                      );
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                      child: Icon(
+                                        Icons.copy_rounded,
+                                        size: 16,
+                                        color: NexoraColors.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    if (_showScrollBtn)
+                      Positioned(
+                        bottom: 10,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Material(
+                            color: NexoraColors.elevated,
+                            elevation: 4,
+                            shape: StadiumBorder(
+                              side: BorderSide(color: NexoraColors.borderStrong),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () => _scrollToBottom(force: true, animate: true),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.arrow_downward_rounded,
+                                      size: 15,
+                                      color: NexoraColors.textPrimary,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Latest',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: NexoraColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    );
-                  },
+                  ],
                 ),
         ),
 
@@ -591,22 +674,34 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: _streaming ? _stop : () => _send(),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                    ),
-                    child: Icon(
-                      _streaming ? Icons.stop_rounded : Icons.arrow_upward_rounded,
-                      color: const Color(0xFF0D0D0D),
-                      size: 21,
-                    ),
-                  ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _input,
+                  builder: (context, value, _) {
+                    final hasText = value.text.trim().isNotEmpty;
+                    final enabled = _streaming || hasText;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: _streaming
+                          ? _stop
+                          : hasText
+                              ? () => _send()
+                              : null,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: enabled ? Colors.white : Colors.white.withValues(alpha: 0.25),
+                        ),
+                        child: Icon(
+                          _streaming ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+                          color: const Color(0xFF0D0D0D),
+                          size: 21,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
