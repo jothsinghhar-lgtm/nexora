@@ -60,7 +60,7 @@ function CodeBlock({
         </button>
       </div>
       <div className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed">
-        <code>{rawCode}</code>
+        <code className="whitespace-pre">{rawCode}</code>
       </div>
     </div>
   );
@@ -72,6 +72,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
+          pre: ({ children }) => <>{children}</>,
           code: ({ className, children }) => (
             <CodeBlock className={className}>{children}</CodeBlock>
           ),

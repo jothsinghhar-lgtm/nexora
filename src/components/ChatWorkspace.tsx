@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ArrowDown,
+  Check,
+  Copy,
   Database,
   ExternalLink,
   Globe,
@@ -9,6 +12,7 @@ import {
   MessageSquare,
   Plus,
   Send,
+  Square,
   Trash2,
 } from "lucide-react";
 import { PROMPT_TEMPLATES, type ConversationMode } from "@/lib/constants";
@@ -40,7 +44,7 @@ interface RagMetaItem {
 }
 
 interface MessageMeta {
-  providerSource?: "ollama" | "demo";
+  providerSource?: "ollama" | "cloud" | "demo";
   searchSource?: "searxng" | "demo" | null;
   model?: string;
   latencyMs?: number;
@@ -91,7 +95,13 @@ export function ChatWorkspace({
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSidebar, setShowSidebar] = useState(false);
+  const [showScrollBtn, setShowScrollBtn] = useState(false);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const isNearBottomRef = useRef(true);
   const tempSeqRef = useRef(0);
 
   const loadConversations = useCallback(async () => {
@@ -139,9 +149,53 @@ export function ChatWorkspace({
     };
   }, [activeId, defaultModel]);
 
+  const handleScroll = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 120;
+    isNearBottomRef.current = nearBottom;
+    setShowScrollBtn(!nearBottom && messages.length > 0);
+  }, [messages.length]);
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior });
+    isNearBottomRef.current = true;
+    setShowScrollBtn(false);
+  }, []);
+
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = scrollContainerRef.current;
+    if (!el || !isNearBottomRef.current) return;
+    if (streaming) {
+      el.scrollTop = el.scrollHeight;
+    } else {
+      endRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages, streaming]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const stopStreaming = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+  };
+
+  const copyMessage = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMsgId(id);
+      setTimeout(() => setCopiedMsgId((prev) => (prev === id ? null : prev)), 1600);
+    } catch {
+      // Ignore clipboard failures in restricted contexts.
+    }
+  };
 
   const createConversation = async (overrideMode?: ConversationMode): Promise<string | null> => {
     setError(null);
@@ -195,7 +249,15 @@ export function ChatWorkspace({
     const tempUserId = `tmp-u-${tempSeq}`;
     const tempAsstId = `tmp-a-${tempSeq}`;
     setInput("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
     setStreaming(true);
+    isNearBottomRef.current = true;
+    setShowScrollBtn(false);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     setMessages((prev) => [
       ...prev,
@@ -208,6 +270,7 @@ export function ChatWorkspace({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: text, mode: targetMode, model }),
+        signal: controller.signal,
       });
 
       if (!res.ok || !res.body) {
@@ -229,11 +292,11 @@ export function ChatWorkspace({
         for (const line of lines) {
           const trimmed = line.trim();
           if (!trimmed) continue;
-          const evt = JSON.parse(trimmed) as {
+          let evt: {
             type: "meta" | "delta" | "done" | "error";
             text?: string;
             error?: string;
-            providerSource?: "ollama" | "demo";
+            providerSource?: "ollama" | "cloud" | "demo";
             searchSource?: "searxng" | "demo" | null;
             model?: string;
             citations?: CitationItem[];
@@ -242,6 +305,11 @@ export function ChatWorkspace({
             meta?: MessageMeta;
             messageId?: string;
           };
+          try {
+            evt = JSON.parse(trimmed) as typeof evt;
+          } catch {
+            continue;
+          }
 
           if (evt.type === "meta") {
             const incomingMeta: MessageMeta = {
@@ -287,9 +355,15 @@ export function ChatWorkspace({
 
       void loadConversations();
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        // User stopped generation intentionally.
+        void loadConversations();
+        return;
+      }
       setError(err instanceof Error ? err.message : "Failed to send message.");
       setMessages((prev) => prev.filter((m) => m.id !== tempAsstId || m.content.length > 0));
     } finally {
+      abortControllerRef.current = null;
       setStreaming(false);
     }
   };
@@ -325,6 +399,13 @@ export function ChatWorkspace({
       }
     >
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {showSidebar && (
+          <div
+            className="fixed inset-0 z-10 bg-black/50 md:hidden"
+            aria-hidden="true"
+            onClick={() => setShowSidebar(false)}
+          />
+        )}
         {/* Conversation history pane */}
         <aside
           className={`${
@@ -365,7 +446,10 @@ export function ChatWorkspace({
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveId(conv.id);
+                        if (conv.id !== activeId) {
+                          setLoadingThread(true);
+                          setActiveId(conv.id);
+                        }
                         setShowSidebar(false);
                       }}
                       className="min-w-0 flex-1 text-left"
@@ -449,7 +533,11 @@ export function ChatWorkspace({
           </div>
 
           {/* Messages scroll region */}
-          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+          <div
+            ref={scrollContainerRef}
+            onScroll={handleScroll}
+            className="flex-1 overflow-y-auto px-4 py-6 sm:px-8"
+          >
             <div className="mx-auto max-w-3xl space-y-6">
               {error && (
                 <div
@@ -525,19 +613,42 @@ export function ChatWorkspace({
                             className="nx-badge !py-0 !text-[10.5px]"
                             style={{
                               background:
-                                meta.providerSource === "ollama"
+                                meta.providerSource === "ollama" || meta.providerSource === "cloud"
                                   ? "var(--ok-soft)"
                                   : "var(--warn-soft)",
                               color:
-                                meta.providerSource === "ollama"
+                                meta.providerSource === "ollama" || meta.providerSource === "cloud"
                                   ? "var(--ok)"
                                   : "var(--warn)",
                             }}
                           >
                             {meta.providerSource === "ollama"
                               ? `Ollama · ${meta.model || model}`
+                              : meta.providerSource === "cloud"
+                              ? "Nexora Cloud"
                               : "Demo Fallback"}
                           </span>
+                        )}
+                        {!isUser && msg.content && (
+                          <button
+                            type="button"
+                            onClick={() => void copyMessage(msg.id, msg.content)}
+                            className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition hover:opacity-80"
+                            style={{ color: "var(--text-muted)" }}
+                            aria-label="Copy response"
+                          >
+                            {copiedMsgId === msg.id ? (
+                              <>
+                                <Check className="h-3 w-3" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copy
+                              </>
+                            )}
+                          </button>
                         )}
                       </div>
 
@@ -617,27 +728,53 @@ export function ChatWorkspace({
 
           {/* Composer */}
           <div
-            className="border-t px-4 py-3 sm:px-8"
+            className="relative border-t px-4 py-3 sm:px-8"
             style={{
               background: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
             }}
           >
+            {showScrollBtn && (
+              <button
+                type="button"
+                onClick={() => scrollToBottom("smooth")}
+                className="absolute -top-11 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium shadow-md transition hover:opacity-90"
+                style={{
+                  background: "var(--bg-elevated)",
+                  borderColor: "var(--border-strong)",
+                  color: "var(--text-primary)",
+                }}
+                aria-label="Scroll to bottom"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+                Jump to latest
+              </button>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                void sendMessage();
+                if (streaming) {
+                  stopStreaming();
+                } else {
+                  void sendMessage();
+                }
               }}
               className="mx-auto flex max-w-3xl items-end gap-2"
             >
               <textarea
+                ref={textareaRef}
                 rows={1}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  const el = e.target;
+                  el.style.height = "auto";
+                  el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    void sendMessage();
+                    if (!streaming) void sendMessage();
                   }
                 }}
                 placeholder={
@@ -648,20 +785,27 @@ export function ChatWorkspace({
                     : "Message Nexora… (Enter to send, Shift+Enter for newline)"
                 }
                 aria-label="Chat message prompt"
-                className="nx-input max-h-36 min-h-[42px] flex-1 resize-y"
+                className="nx-input max-h-40 min-h-[42px] flex-1 resize-none overflow-y-auto"
               />
-              <button
-                type="submit"
-                disabled={streaming || !input.trim()}
-                className="nx-btn-primary h-[42px] shrink-0 px-4"
-                aria-label="Send message"
-              >
-                {streaming ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
+              {streaming ? (
+                <button
+                  type="button"
+                  onClick={stopStreaming}
+                  className="nx-btn-secondary h-[42px] shrink-0 px-4"
+                  aria-label="Stop generating"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!input.trim()}
+                  className="nx-btn-primary h-[42px] shrink-0 px-4"
+                  aria-label="Send message"
+                >
                   <Send className="h-4 w-4" />
-                )}
-              </button>
+                </button>
+              )}
             </form>
           </div>
         </section>
