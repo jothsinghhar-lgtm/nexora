@@ -125,6 +125,16 @@ class _NexoraHomeShellState extends State<NexoraHomeShell> {
         activeModelId: _modelId,
         savedKeyMask: _keyMask,
         savedCloudUrl: _cloudUrl,
+        authUser: _authUser,
+        onSignOut: () async {
+          await NexoraStorage.clearAuthUser();
+          if (mounted) {
+            setState(() {
+              _authUser = null;
+              _index = 0;
+            });
+          }
+        },
         onChanged: _refreshConfig,
       ),
     ];

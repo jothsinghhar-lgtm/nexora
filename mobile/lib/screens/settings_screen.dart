@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/nexora_client.dart';
 import '../services/storage.dart';
 import '../theme.dart';
@@ -9,6 +10,8 @@ class SettingsScreen extends StatefulWidget {
   final String activeModelId;
   final String savedKeyMask;
   final String savedCloudUrl;
+  final Map<String, String>? authUser;
+  final VoidCallback? onSignOut;
   final Future<void> Function(String modelId, {bool jumpToChat}) onChanged;
 
   const SettingsScreen({
@@ -16,6 +19,8 @@ class SettingsScreen extends StatefulWidget {
     required this.activeModelId,
     required this.savedKeyMask,
     required this.savedCloudUrl,
+    this.authUser,
+    this.onSignOut,
     required this.onChanged,
   });
 
@@ -188,6 +193,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 14),
+
+        // Account & Admin Management
+        if (widget.authUser != null) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.person_rounded, size: 18, color: NexoraColors.accentBright),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.authUser!['name']?.isNotEmpty == true
+                              ? widget.authUser!['name']!
+                              : widget.authUser!['email'] ?? 'Account',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: (widget.authUser!['role'] == 'ADMIN'
+                                  ? NexoraColors.ok
+                                  : NexoraColors.accent)
+                              .withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          widget.authUser!['role'] ?? 'USER',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: widget.authUser!['role'] == 'ADMIN'
+                                ? NexoraColors.ok
+                                : NexoraColors.accentBright,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.authUser!['email'] ?? '',
+                    style: const TextStyle(fontSize: 12.5, color: NexoraColors.textSecondary),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final base = widget.savedCloudUrl.isNotEmpty
+                                ? widget.savedCloudUrl
+                                : 'https://nexora-ai-app.cloud.run';
+                            await launchUrl(
+                              Uri.parse('$base/settings'),
+                              mode: LaunchMode.externalApplication,
+                            );
+                          },
+                          icon: const Icon(Icons.admin_panel_settings_outlined, size: 17),
+                          label: const Text('Manage Users'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton.icon(
+                        onPressed: widget.onSignOut,
+                        icon: const Icon(Icons.logout_rounded, size: 17),
+                        label: const Text('Sign Out'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
 
         // Nexora Model Tiers
         Card(
