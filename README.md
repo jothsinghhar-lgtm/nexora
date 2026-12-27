@@ -1,5 +1,7 @@
 # Nexora — Self-Hosted AI Studio
 
+**Owner & Maintainer:** jothsinghhar (`jothsinghhar-lgtm` · `jothsinghhar@gmail.com`)
+
 Nexora is a private, self-hosted AI studio built with **Next.js App Router**, **TypeScript**, **Tailwind CSS**, **Prisma**, and **SQLite**. It unifies:
 
 1. **AI Chat & Grounded Web Search** (`/chat`) — Streaming Ollama inference, multi-model selector, saved threads, markdown/code rendering, SearXNG cited web research, and RAG document mode.
