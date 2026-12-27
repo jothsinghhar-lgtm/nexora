@@ -7,6 +7,7 @@ import {
   verifySameOrigin,
 } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { OWNER_EMAIL } from "@/lib/constants";
 import { loginSchema } from "@/lib/validators";
 
 export async function POST(req: NextRequest) {
@@ -40,6 +41,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
   }
 
+  let role = user.role;
+  if (email === OWNER_EMAIL && role !== "ADMIN") {
+    await prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
+    role = "ADMIN";
+  }
+
   const { token, expiresAt } = await createSession(user.id);
   await logAudit(user.id, "AUTH_LOGIN", `Signed in as ${user.email}`);
 
@@ -48,7 +55,7 @@ export async function POST(req: NextRequest) {
       id: user.id,
       email: user.email,
       name: user.name,
-      role: user.role,
+      role,
     },
   });
   attachSessionCookie(res, token, expiresAt);

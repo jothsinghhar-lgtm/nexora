@@ -1,4 +1,7 @@
 export const APP_NAME = "Nexora";
+export const OWNER_EMAIL = (process.env.OWNER_EMAIL || "jothsinghhar@gmail.com")
+  .trim()
+  .toLowerCase();
 export const SESSION_COOKIE_NAME = "nexora_session";
 export const SESSION_TTL_DAYS = 14;
 

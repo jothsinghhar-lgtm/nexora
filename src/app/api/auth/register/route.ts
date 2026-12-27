@@ -8,6 +8,7 @@ import {
   verifySameOrigin,
 } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { OWNER_EMAIL } from "@/lib/constants";
 import { registerSchema } from "@/lib/validators";
 
 export async function POST(req: NextRequest) {
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
   }
 
   const userCount = await prisma.user.count();
-  const role = userCount === 0 ? "ADMIN" : "USER";
+  const role = email === OWNER_EMAIL || userCount === 0 ? "ADMIN" : "USER";
   const passwordHash = await hashPassword(parsed.data.password);
 
   const user = await prisma.user.create({
