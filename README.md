@@ -1,6 +1,9 @@
 # Nexora — Self-Hosted AI Studio
 
-**Owner & Maintainer:** Harjot Singh Riar (`jothsinghhar-lgtm` · `jothsinghhar@gmail.com`)
+**Owner & Maintainer:** Harjot Singh Riar (`jothsinghhar-lgtm` · `jothsinghhar@gmail.com`)  
+**License:** Proprietary Commercial License — All rights reserved. See [LICENSE](./LICENSE).
+
+> **For Companies:** Want to deploy, white-label, or license Nexora for your organization? Contact **Harjot Singh Riar** at `jothsinghhar@gmail.com` for a Commercial License Agreement.
 
 Nexora is a private, self-hosted AI studio built with **Next.js App Router**, **TypeScript**, **Tailwind CSS**, **Prisma**, and **SQLite**. It unifies:
 
