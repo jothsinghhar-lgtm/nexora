@@ -13,7 +13,10 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
+  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -40,7 +43,8 @@ const NAV_ITEMS = [
   { href: "/video", label: "Video Studio", icon: Film },
   { href: "/knowledge", label: "Knowledge Base", icon: Database },
   { href: "/agent", label: "Autonomous Agent", icon: Bot },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/settings", label: "Plugins & Settings", icon: Settings },
+  { href: "/showcase", label: "Showcase", icon: Sparkles },
 ] as const;
 
 export function StudioShell({
@@ -62,6 +66,7 @@ export function StudioShell({
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [health, setHealth] = useState<HealthSummary | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 

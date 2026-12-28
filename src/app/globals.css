@@ -2,20 +2,22 @@
 
 :root,
 [data-theme="dark"] {
-  --bg-canvas: #09090b;
-  --bg-sidebar: #0e0e11;
-  --bg-surface: #131317;
-  --bg-elevated: #1a1a20;
-  --bg-hover: #22222a;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --accent: #f4f4f5;
-  --accent-bright: #ffffff;
-  --accent-ink: #09090b;
-  --accent-soft: rgba(255, 255, 255, 0.09);
+  --bg-canvas: #050814;
+  --bg-sidebar: #080d1e;
+  --bg-surface: #0c1328;
+  --bg-elevated: #121c38;
+  --bg-hover: #19264a;
+  --border-subtle: rgba(148, 163, 255, 0.12);
+  --border-strong: rgba(148, 163, 255, 0.24);
+  --text-primary: #f8fafc;
+  --text-secondary: #a5b4cf;
+  --text-muted: #6c7ea1;
+  --accent: #3b82f6;
+  --accent-bright: #60a5fa;
+  --accent-violet: #8b5cf6;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-glow: 0 0 24px rgba(59, 130, 246, 0.22);
   --ok: #10b981;
   --ok-soft: rgba(16, 185, 129, 0.14);
   --warn: #f59e0b;
@@ -90,9 +92,9 @@ body {
   .nx-panel {
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
-    border-radius: 14px;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
-    transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+    border-radius: 16px;
+    box-shadow: 0 1px 0 rgba(148, 163, 255, 0.05) inset, 0 8px 24px rgba(0, 0, 0, 0.22);
+    transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
   }
 
   .nx-btn-primary {
@@ -100,18 +102,20 @@ body {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: var(--accent);
+    background: linear-gradient(135deg, #3b82f6 0%, #6366f1 55%, #8b5cf6 100%);
     color: var(--accent-ink);
     font-weight: 600;
     font-size: 13.5px;
     padding: 9px 16px;
     border-radius: 999px;
-    border: 1px solid transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.28);
     cursor: pointer;
-    transition: background 150ms ease, transform 120ms ease, opacity 150ms ease;
+    transition: filter 150ms ease, transform 120ms ease, opacity 150ms ease, box-shadow 150ms ease;
   }
   .nx-btn-primary:hover:not(:disabled) {
-    background: var(--accent-bright);
+    filter: brightness(1.08);
+    box-shadow: 0 6px 22px rgba(99, 102, 241, 0.38);
     transform: translateY(-0.5px);
   }
   .nx-btn-primary:active:not(:disabled) {
