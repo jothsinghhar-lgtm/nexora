@@ -19,6 +19,17 @@ class Nexora1Config:
 
 
 PRESETS: dict[str, Nexora1Config] = {
+    # ~4.5-5M params: fast CPU-friendly verification & first real training run.
+    "nano": Nexora1Config(
+        name="nexora-1-nano",
+        vocab_size=4096,
+        max_seq_len=256,
+        dim=256,
+        n_layers=4,
+        n_heads=4,
+        n_kv_heads=2,
+        hidden_dim=768,
+    ),
     # ~30M params: fast verification of tokenizer, training loop, and checkpoints.
     "tiny": Nexora1Config(
         name="nexora-1-tiny",

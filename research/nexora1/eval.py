@@ -53,7 +53,7 @@ def main() -> None:
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    ckpt = torch.load(args.checkpoint, map_location=device)
+    ckpt = torch.load(args.checkpoint, map_location=device, weights_only=False)
     cfg = Nexora1Config(**ckpt["config"])
     model = Nexora1Model(cfg).to(device)
     model.load_state_dict(ckpt["model_state"])

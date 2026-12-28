@@ -28,7 +28,7 @@ def main() -> None:
     parser.add_argument("--opset", type=int, default=17)
     args = parser.parse_args()
 
-    ckpt = torch.load(args.checkpoint, map_location="cpu")
+    ckpt = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     cfg = Nexora1Config(**ckpt["config"])
     model = Nexora1Model(cfg)
     model.load_state_dict(ckpt["model_state"])

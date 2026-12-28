@@ -24,22 +24,30 @@ class RMSNorm(nn.Module):
         return (x.float() * norm).type_as(x) * self.weight
 
 
-def precompute_rope_freqs(dim: int, max_seq_len: int, theta: float = 10000.0) -> torch.Tensor:
+def precompute_rope_cos_sin(
+    dim: int, max_seq_len: int, theta: float = 10000.0
+) -> tuple[torch.Tensor, torch.Tensor]:
     freqs = 1.0 / (theta ** (torch.arange(0, dim, 2).float() / dim))
     t = torch.arange(max_seq_len, dtype=torch.float32)
     angles = torch.outer(t, freqs)
-    return torch.polar(torch.ones_like(angles), angles)
+    return torch.cos(angles), torch.sin(angles)
 
 
 def apply_rope(
-    xq: torch.Tensor, xk: torch.Tensor, freqs_cis: torch.Tensor
+    xq: torch.Tensor, xk: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    xq_c = torch.view_as_complex(xq.float().reshape(*xq.shape[:-1], -1, 2))
-    xk_c = torch.view_as_complex(xk.float().reshape(*xk.shape[:-1], -1, 2))
-    f = freqs_cis.unsqueeze(0).unsqueeze(2)  # (1, T, 1, head_dim/2)
-    xq_out = torch.view_as_real(xq_c * f).flatten(3)
-    xk_out = torch.view_as_real(xk_c * f).flatten(3)
-    return xq_out.type_as(xq), xk_out.type_as(xk)
+    # xq/xk: (B, T, H, head_dim); cos/sin: (T, head_dim/2)
+    c = cos.unsqueeze(0).unsqueeze(2).type_as(xq)
+    s = sin.unsqueeze(0).unsqueeze(2).type_as(xq)
+
+    def _rotate(x: torch.Tensor) -> torch.Tensor:
+        x_even = x[..., 0::2]
+        x_odd = x[..., 1::2]
+        out_even = x_even * c - x_odd * s
+        out_odd = x_even * s + x_odd * c
+        return torch.stack((out_even, out_odd), dim=-1).flatten(-2)
+
+    return _rotate(xq), _rotate(xk)
 
 
 class GroupedQueryAttention(nn.Module):
@@ -56,13 +64,13 @@ class GroupedQueryAttention(nn.Module):
         self.wo = nn.Linear(cfg.n_heads * self.head_dim, cfg.dim, bias=False)
         self.dropout = cfg.dropout
 
-    def forward(self, x: torch.Tensor, freqs_cis: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
         bsz, seqlen, _ = x.shape
         q = self.wq(x).view(bsz, seqlen, self.n_heads, self.head_dim)
         k = self.wk(x).view(bsz, seqlen, self.n_kv_heads, self.head_dim)
         v = self.wv(x).view(bsz, seqlen, self.n_kv_heads, self.head_dim)
 
-        q, k = apply_rope(q, k, freqs_cis)
+        q, k = apply_rope(q, k, cos, sin)
         if self.n_rep > 1:
             k = k.repeat_interleave(self.n_rep, dim=2)
             v = v.repeat_interleave(self.n_rep, dim=2)
@@ -94,8 +102,8 @@ class TransformerBlock(nn.Module):
         self.ffn_norm = RMSNorm(cfg.dim, cfg.norm_eps)
         self.ffn = SwiGLU(cfg.dim, cfg.hidden_dim)
 
-    def forward(self, x: torch.Tensor, freqs_cis: torch.Tensor) -> torch.Tensor:
-        x = x + self.attn(self.attn_norm(x), freqs_cis)
+    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+        x = x + self.attn(self.attn_norm(x), cos, sin)
         x = x + self.ffn(self.ffn_norm(x))
         return x
 
@@ -112,11 +120,9 @@ class Nexora1Model(nn.Module):
         self.output.weight = self.tok_embeddings.weight
 
         head_dim = cfg.dim // cfg.n_heads
-        self.register_buffer(
-            "freqs_cis",
-            precompute_rope_freqs(head_dim, cfg.max_seq_len, cfg.rope_theta),
-            persistent=False,
-        )
+        cos, sin = precompute_rope_cos_sin(head_dim, cfg.max_seq_len, cfg.rope_theta)
+        self.register_buffer("rope_cos", cos, persistent=False)
+        self.register_buffer("rope_sin", sin, persistent=False)
         self.apply(self._init_weights)
 
     def _init_weights(self, module: nn.Module) -> None:
@@ -130,9 +136,10 @@ class Nexora1Model(nn.Module):
         if seqlen > self.cfg.max_seq_len:
             raise ValueError(f"Sequence length {seqlen} exceeds max_seq_len {self.cfg.max_seq_len}")
         x = self.tok_embeddings(idx)
-        freqs = self.freqs_cis[:seqlen]
+        cos = self.rope_cos[:seqlen]
+        sin = self.rope_sin[:seqlen]
         for layer in self.layers:
-            x = layer(x, freqs)
+            x = layer(x, cos, sin)
         logits = self.output(self.norm(x))
         loss = None
         if targets is not None:
