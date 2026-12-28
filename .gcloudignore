@@ -16,3 +16,4 @@ coverage/
 /docker-compose.yml
 /Dockerfile
 /README.md
+/research/
