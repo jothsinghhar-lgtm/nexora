@@ -24,8 +24,11 @@ class NexoraStorage {
   static const _kScenes = 'nexora_video_scenes';
   static const _kAuthUser = 'nexora_auth_user_v1';
 
-  // Optional compile-time keyless backend URL: flutter build apk --dart-define=NEXORA_API_BASE=https://...
-  static const String envCloudBase = String.fromEnvironment('NEXORA_API_BASE', defaultValue: '');
+  // Embedded default Cloud Run backend URL (can still be overridden via --dart-define=NEXORA_API_BASE=...).
+  static const String envCloudBase = String.fromEnvironment(
+    'NEXORA_API_BASE',
+    defaultValue: 'https://nexora-10304934844.asia-southeast1.run.app',
+  );
 
   static const String defaultModelId = 'nexora-auto';
 
