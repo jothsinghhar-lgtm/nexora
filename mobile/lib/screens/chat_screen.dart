@@ -112,108 +112,6 @@ class _ChatScreenState extends State<ChatScreen> {
     await NexoraStorage.saveChat(_messages);
   }
 
-  void _showModelPicker() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: NexoraColors.sidebar,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    decoration: BoxDecoration(
-                      color: NexoraColors.borderStrong,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                const Text(
-                  'Model',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 12),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: NexoraStorage.modelTiers.map((tier) {
-                        final selected = tier.id == widget.activeModelId;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              Navigator.pop(ctx);
-                              widget.onModelChanged(tier.id);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? Colors.white.withValues(alpha: 0.08)
-                                    : NexoraColors.elevated.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: selected ? Colors.white54 : NexoraColors.border,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          tier.label,
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600,
-                                            color: NexoraColors.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          tier.subtitle,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                            color: NexoraColors.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (selected)
-                                    const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Future<void> _send([String? overrideText]) async {
     final text = (overrideText ?? _input.text).trim();
     if (text.isEmpty || _streaming) return;
@@ -408,40 +306,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final tier = NexoraStorage.tierForId(widget.activeModelId);
     return Column(
       children: [
-        // Minimal ChatGPT-style top bar
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          color: NexoraColors.bg,
-          child: Row(
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: _showModelPicker,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        tier.label,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: NexoraColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 20,
-                        color: NexoraColors.textMuted,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (_messages.isNotEmpty)
+        // Minimal top bar (New chat action only when messages exist)
+        if (_messages.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            color: NexoraColors.bg,
+            child: Row(
+              children: [
+                const Spacer(),
                 IconButton(
                   onPressed: _clear,
                   tooltip: 'New chat',
@@ -451,9 +323,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     color: NexoraColors.textSecondary,
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-        ),
 
         // Welcome hero or borderless ChatGPT message feed
         Expanded(
@@ -624,17 +496,89 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
         ),
 
-        // ChatGPT-style floating pill composer
+        // ChatGPT-style floating pill composer with compact model selector above
         Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
           color: NexoraColors.bg,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: NexoraColors.elevated,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 6),
+                child: PopupMenuButton<String>(
+                  initialValue: widget.activeModelId,
+                  tooltip: 'Select NEXORA-1 model',
+                  color: NexoraColors.sidebar,
+                  position: PopupMenuPosition.over,
+                  offset: const Offset(0, -8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: const BorderSide(color: NexoraColors.borderStrong),
+                  ),
+                  onSelected: (modelId) {
+                    HapticFeedback.selectionClick();
+                    widget.onModelChanged(modelId);
+                  },
+                  itemBuilder: (context) => NexoraStorage.modelTiers.map((m) {
+                    final selected = m.id == widget.activeModelId;
+                    return PopupMenuItem<String>(
+                      value: m.id,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            m.label,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              color: selected ? Colors.white : NexoraColors.textPrimary,
+                            ),
+                          ),
+                          if (selected) ...[
+                            const SizedBox(width: 8),
+                            const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                          ],
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: NexoraColors.elevated,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: NexoraColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          tier.label,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: NexoraColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: NexoraColors.textMuted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: NexoraColors.elevated,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 IconButton(
@@ -705,6 +649,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ],
             ),
+          ),
+            ],
           ),
         ),
       ],
