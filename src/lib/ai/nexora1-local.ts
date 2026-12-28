@@ -122,8 +122,13 @@ async function getSession(): Promise<ort.InferenceSession> {
 
 export async function generateNexora1Nano(
   prompt: string,
-  maxNewTokens = 32
+  maxNewTokens = 32,
+  options?: { temperature?: number; topK?: number; repetitionPenalty?: number }
 ): Promise<string> {
+  const temperature = options?.temperature ?? 0.8;
+  const topK = options?.topK ?? 30;
+  const repetitionPenalty = options?.repetitionPenalty ?? 1.25;
+
   const session = await getSession();
   const seqIds = encodeSimple(prompt).slice(-64);
   const generated: number[] = [];
@@ -141,18 +146,47 @@ export async function generateNexora1Nano(
     const vocabSize = logits.dims[2];
     const offset = (input.length - 1) * vocabSize;
 
-    let bestId = 0;
-    let bestVal = -Infinity;
+    // Copy logits and apply repetition penalty to recently generated tokens.
+    const scores = new Float32Array(vocabSize);
     for (let v = 0; v < vocabSize; v++) {
-      const val = data[offset + v];
-      if (val > bestVal) {
-        bestVal = val;
-        bestId = v;
+      scores[v] = data[offset + v];
+    }
+    const recent = new Set(seqIds.slice(-32));
+    for (const tid of recent) {
+      if (tid >= 0 && tid < vocabSize) {
+        scores[tid] = scores[tid] > 0 ? scores[tid] / repetitionPenalty : scores[tid] * repetitionPenalty;
       }
     }
 
-    generated.push(bestId);
-    seqIds.push(bestId);
+    // Select top-K candidate tokens.
+    const candidates: Array<{ id: number; score: number }> = [];
+    for (let v = 0; v < vocabSize; v++) {
+      candidates.push({ id: v, score: scores[v] });
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    const top = candidates.slice(0, Math.max(1, Math.min(topK, vocabSize)));
+
+    let chosenId = top[0].id;
+    if (temperature > 0) {
+      const maxScore = top[0].score;
+      let sum = 0;
+      const probs = top.map((c) => {
+        const p = Math.exp((c.score - maxScore) / temperature);
+        sum += p;
+        return p;
+      });
+      let r = Math.random() * sum;
+      for (let i = 0; i < top.length; i++) {
+        r -= probs[i];
+        if (r <= 0) {
+          chosenId = top[i].id;
+          break;
+        }
+      }
+    }
+
+    generated.push(chosenId);
+    seqIds.push(chosenId);
   }
 
   return decodeIds(generated).trim() || "NEXORA-1 Nano is active (experimental checkpoint).";
