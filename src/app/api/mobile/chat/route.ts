@@ -32,14 +32,17 @@ export async function POST(req: NextRequest) {
   const lastUser = [...parsed.data.messages].reverse().find((m) => m.role === "user");
   const prompt = (lastUser?.content || "Hello").slice(-300);
 
+  const selectedModel =
+    parsed.data.model === "nexora-1-tiny" ? "nexora-1-tiny" : "nexora-1-nano";
+
   try {
-    const reply = await generateNexora1Nano(prompt, 32);
+    const reply = await generateNexora1Nano(prompt, 40, { modelId: selectedModel });
 
     if (!parsed.data.stream) {
       return NextResponse.json({
-        id: `nexora-1-nano-${Date.now()}`,
+        id: `${selectedModel}-${Date.now()}`,
         object: "chat.completion",
-        model: "nexora-1-nano",
+        model: selectedModel,
         choices: [
           {
             index: 0,

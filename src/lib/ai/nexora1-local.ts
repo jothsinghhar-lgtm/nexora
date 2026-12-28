@@ -9,20 +9,15 @@ interface TokenizerJson {
   };
 }
 
-let sessionPromise: Promise<ort.InferenceSession> | null = null;
 let cachedVocab: {
   tokenToId: Record<string, number>;
   idToToken: string[];
   unkId: number;
 } | null = null;
 
-function getModelDir(): string {
-  return path.join(process.cwd(), "models", "nexora-1-nano");
-}
-
 function loadVocab() {
   if (cachedVocab) return cachedVocab;
-  const raw = fs.readFileSync(path.join(getModelDir(), "tokenizer.json"), "utf8");
+  const raw = fs.readFileSync(path.join(process.cwd(), "models", "nexora-1-nano", "tokenizer.json"), "utf8");
   const json = JSON.parse(raw) as TokenizerJson;
   const tokenToId = json.model.vocab;
   const idToToken: string[] = [];
@@ -109,28 +104,43 @@ function encodeSimple(text: string): number[] {
   return ids.length > 0 ? ids : [tokenToId["<|bos|>"] ?? 1];
 }
 
-async function getSession(): Promise<ort.InferenceSession> {
-  if (!sessionPromise) {
-    const modelPath = path.join(getModelDir(), "nexora-1-nano.onnx");
-    sessionPromise = ort.InferenceSession.create(modelPath, {
+const sessionCache = new Map<string, Promise<ort.InferenceSession>>();
+
+function resolveModelName(modelId?: string): "nexora-1-nano" | "nexora-1-tiny" {
+  return modelId === "nexora-1-tiny" ? "nexora-1-tiny" : "nexora-1-nano";
+}
+
+function getModelDir(modelId = "nexora-1-nano"): string {
+  return path.join(process.cwd(), "models", resolveModelName(modelId));
+}
+
+async function getSession(modelId = "nexora-1-nano"): Promise<ort.InferenceSession> {
+  const key = resolveModelName(modelId);
+  let pending = sessionCache.get(key);
+  if (!pending) {
+    const modelPath = path.join(getModelDir(key), `${key}.onnx`);
+    pending = ort.InferenceSession.create(modelPath, {
       executionProviders: ["cpu"],
       intraOpNumThreads: 2,
     });
+    sessionCache.set(key, pending);
   }
-  return sessionPromise;
+  return pending;
 }
 
 export async function generateNexora1Nano(
   prompt: string,
   maxNewTokens = 40,
-  options?: { temperature?: number; topK?: number; repetitionPenalty?: number }
+  options?: { temperature?: number; topK?: number; repetitionPenalty?: number; modelId?: string }
 ): Promise<string> {
-  const temperature = options?.temperature ?? 0.2;
-  const topK = options?.topK ?? 10;
-  const repetitionPenalty = options?.repetitionPenalty ?? 1.05;
+  const modelName = resolveModelName(options?.modelId);
+  const isTiny = modelName === "nexora-1-tiny";
+  const temperature = options?.temperature ?? (isTiny ? 0.75 : 0.2);
+  const topK = options?.topK ?? (isTiny ? 30 : 10);
+  const repetitionPenalty = options?.repetitionPenalty ?? (isTiny ? 1.25 : 1.05);
 
-  const session = await getSession();
-  const formatted = `User: ${prompt.trim().toLowerCase()}\nAssistant:`;
+  const session = await getSession(modelName);
+  const formatted = isTiny ? prompt.trim() : `User: ${prompt.trim().toLowerCase()}\nAssistant:`;
   const seqIds = encodeSimple(formatted).slice(-64);
   const generated: number[] = [];
 
