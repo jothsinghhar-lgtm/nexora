@@ -37,12 +37,46 @@ function loadVocab() {
   return cachedVocab;
 }
 
-// ByteLevel decoding map used by HuggingFace tokenizers ByteLevel pre-tokenizer.
-function decodeByteLevelToken(tok: string): string {
-  if (tok === "<|pad|>" || tok === "<|bos|>" || tok === "<|eos|>" || tok === "<|unk|>") {
-    return "";
+// Official GPT-2 / HuggingFace ByteLevel byte-to-unicode inverse table.
+const BYTE_DECODER: Map<string, number> = (() => {
+  const bs: number[] = [];
+  for (let i = 33; i <= 126; i++) bs.push(i);
+  for (let i = 161; i <= 172; i++) bs.push(i);
+  for (let i = 174; i <= 255; i++) bs.push(i);
+  const cs = [...bs];
+  let n = 0;
+  for (let b = 0; b < 256; b++) {
+    if (!bs.includes(b)) {
+      bs.push(b);
+      cs.push(256 + n);
+      n += 1;
+    }
   }
-  return tok.replace(/Ġ/g, " ").replace(/Ċ/g, "\n").replace(/ĉ/g, "\t");
+  const map = new Map<string, number>();
+  for (let i = 0; i < bs.length; i++) {
+    map.set(String.fromCharCode(cs[i]), bs[i]);
+  }
+  return map;
+})();
+
+const SPECIAL_TOKENS = new Set(["<|pad|>", "<|bos|>", "<|eos|>", "<|unk|>"]);
+
+function decodeIds(ids: number[]): string {
+  const { idToToken } = loadVocab();
+  const bytes: number[] = [];
+  for (const id of ids) {
+    const tok = idToToken[id] ?? "";
+    if (SPECIAL_TOKENS.has(tok)) continue;
+    for (const ch of tok) {
+      const b = BYTE_DECODER.get(ch);
+      if (b !== undefined) {
+        bytes.push(b);
+      } else {
+        for (const eb of Buffer.from(ch, "utf8")) bytes.push(eb);
+      }
+    }
+  }
+  return Buffer.from(bytes).toString("utf8");
 }
 
 function encodeSimple(text: string): number[] {
@@ -73,11 +107,6 @@ function encodeSimple(text: string): number[] {
     }
   }
   return ids.length > 0 ? ids : [tokenToId["<|bos|>"] ?? 1];
-}
-
-function decodeIds(ids: number[]): string {
-  const { idToToken } = loadVocab();
-  return ids.map((id) => decodeByteLevelToken(idToToken[id] ?? "")).join("");
 }
 
 async function getSession(): Promise<ort.InferenceSession> {
