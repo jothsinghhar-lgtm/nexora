@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -155,6 +156,9 @@ def main() -> None:
             accum_loss += loss.item() / args.grad_accum
 
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        if not math.isfinite(accum_loss):
+            print(f"ERROR: non-finite loss ({accum_loss}) at step {step}. Stopping safely without overwriting checkpoints.", flush=True)
+            break
         optimizer.step()
 
         is_last = step == args.steps - 1
@@ -194,19 +198,30 @@ def main() -> None:
             )
 
             if val_loss is not None and val_loss < best_val_loss:
-                best_val_loss = val_loss
-                save_checkpoint_atomic(
-                    out_dir / "checkpoint_best.pt",
-                    {
-                        "config": asdict(cfg),
-                        "model_state": model.state_dict(),
-                        "optimizer_state": optimizer.state_dict(),
-                        "step": step,
-                        "best_val_loss": best_val_loss,
-                    },
-                )
+                free_mb = shutil.disk_usage(out_dir).free / (1024 * 1024)
+                if free_mb < 500:
+                    print(f"WARNING: low disk space ({free_mb:.0f} MB free). Skipping checkpoint_best save.", flush=True)
+                else:
+                    best_path = out_dir / "checkpoint_best.pt"
+                    if best_path.exists():
+                        shutil.copy2(best_path, out_dir / "checkpoint_best_prev.pt")
+                    best_val_loss = val_loss
+                    save_checkpoint_atomic(
+                        best_path,
+                        {
+                            "config": asdict(cfg),
+                            "model_state": model.state_dict(),
+                            "optimizer_state": optimizer.state_dict(),
+                            "step": step,
+                            "best_val_loss": best_val_loss,
+                        },
+                    )
 
         if should_save:
+            free_mb = shutil.disk_usage(out_dir).free / (1024 * 1024)
+            if free_mb < 500:
+                print(f"ERROR: low disk space ({free_mb:.0f} MB free). Stopping safely.", flush=True)
+                break
             save_checkpoint_atomic(
                 out_dir / "checkpoint_latest.pt",
                 {
