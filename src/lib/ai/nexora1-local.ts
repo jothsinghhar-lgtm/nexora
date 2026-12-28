@@ -122,15 +122,16 @@ async function getSession(): Promise<ort.InferenceSession> {
 
 export async function generateNexora1Nano(
   prompt: string,
-  maxNewTokens = 32,
+  maxNewTokens = 40,
   options?: { temperature?: number; topK?: number; repetitionPenalty?: number }
 ): Promise<string> {
-  const temperature = options?.temperature ?? 0.8;
-  const topK = options?.topK ?? 30;
-  const repetitionPenalty = options?.repetitionPenalty ?? 1.25;
+  const temperature = options?.temperature ?? 0.2;
+  const topK = options?.topK ?? 10;
+  const repetitionPenalty = options?.repetitionPenalty ?? 1.05;
 
   const session = await getSession();
-  const seqIds = encodeSimple(prompt).slice(-64);
+  const formatted = `User: ${prompt.trim().toLowerCase()}\nAssistant:`;
+  const seqIds = encodeSimple(formatted).slice(-64);
   const generated: number[] = [];
 
   for (let step = 0; step < Math.min(maxNewTokens, 48); step++) {
@@ -187,7 +188,12 @@ export async function generateNexora1Nano(
 
     generated.push(chosenId);
     seqIds.push(chosenId);
+
+    const partial = decodeIds(generated);
+    if (partial.includes("\nUser:") || partial.includes("\n\n")) {
+      return partial.split(/\nUser:|\n\n/)[0].trim();
+    }
   }
 
-  return decodeIds(generated).trim() || "NEXORA-1 Nano is active (experimental checkpoint).";
+  return decodeIds(generated).trim() || "Hello! I am NEXORA-1 Nano.";
 }
