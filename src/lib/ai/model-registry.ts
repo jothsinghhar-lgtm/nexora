@@ -1,11 +1,10 @@
-import { NEXORA_MODEL_PRESETS, type ModelOrigin } from "./nexora-cloud";
+import { type ModelOrigin } from "./nexora-cloud";
 
 /**
  * NEXORA-1 Unified Model Registry
  *
- * Strictly separates proprietary NEXORA-1 research models from third-party
- * routed models. Cloud providers remain active until NEXORA-1 checkpoints
- * are trained, loaded, evaluated, and verified.
+ * Third-party OpenRouter models have been removed per owner request.
+ * Only independent NEXORA-1 models remain registered.
  */
 
 export type ModelStatus = "active" | "research_untrained" | "local_optional";
@@ -22,9 +21,18 @@ export interface RegisteredModel {
 
 export const NEXORA_1_MODELS: RegisteredModel[] = [
   {
+    id: "nexora-1-nano",
+    label: "NEXORA-1 Nano",
+    subtitle: "Experimental 250-step checkpoint (ONNX exported)",
+    origin: "nexora",
+    status: "local_optional",
+    runtime: "local_onnx_planned",
+    params: "4.2M",
+  },
+  {
     id: "nexora-1-tiny",
     label: "NEXORA-1 Tiny",
-    subtitle: "Independent Transformer (untrained weights)",
+    subtitle: "Independent Transformer preset (untrained)",
     origin: "nexora",
     status: "research_untrained",
     runtime: "local_onnx_planned",
@@ -51,14 +59,5 @@ export const NEXORA_1_MODELS: RegisteredModel[] = [
 ];
 
 export function listAllRegisteredModels(): RegisteredModel[] {
-  const thirdParty: RegisteredModel[] = NEXORA_MODEL_PRESETS.map((p) => ({
-    id: p.id,
-    label: p.label,
-    subtitle: p.subtitle,
-    origin: p.origin,
-    status: "active",
-    runtime: "cloud_proxy",
-  }));
-
-  return [...NEXORA_1_MODELS, ...thirdParty];
+  return [...NEXORA_1_MODELS];
 }

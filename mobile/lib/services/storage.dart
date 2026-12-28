@@ -30,68 +30,32 @@ class NexoraStorage {
     defaultValue: 'https://nexora-10304934844.asia-southeast1.run.app',
   );
 
-  static const String defaultModelId = 'nexora-auto';
+  static const String defaultModelId = 'nexora-1-nano';
 
   static const List<NexoraModelTier> modelTiers = [
     NexoraModelTier(
-      id: 'nexora-auto',
-      label: 'Nexora Auto',
-      subtitle: 'Balanced smart routing · fast',
-      upstream: 'openrouter/free',
+      id: 'nexora-1-nano',
+      label: 'NEXORA-1 Nano',
+      subtitle: 'Independent ~4.2M Transformer (experimental)',
+      upstream: 'nexora-1-nano',
     ),
     NexoraModelTier(
-      id: 'nexora-auto-code',
-      label: 'Nexora Auto Code',
-      subtitle: 'Smart coding agent router',
-      upstream: 'openrouter/auto-code',
+      id: 'nexora-1-tiny',
+      label: 'NEXORA-1 Tiny',
+      subtitle: 'Independent ~30M preset (untrained)',
+      upstream: 'nexora-1-tiny',
     ),
     NexoraModelTier(
-      id: 'nexora-fast',
-      label: 'Nexora Fast',
-      subtitle: 'Ultra-responsive everyday chat',
-      upstream: 'openai/gpt-4o-mini',
+      id: 'nexora-1-mini',
+      label: 'NEXORA-1 Mini',
+      subtitle: 'Independent ~150M preset (untrained)',
+      upstream: 'nexora-1-mini',
     ),
     NexoraModelTier(
-      id: 'nexora-flash',
-      label: 'Nexora Flash',
-      subtitle: 'Quick synthesis & summaries',
-      upstream: 'google/gemini-2.5-flash',
-    ),
-    NexoraModelTier(
-      id: 'nexora-pro',
-      label: 'Nexora Pro',
-      subtitle: 'High-precision writing & logic',
-      upstream: 'anthropic/claude-sonnet-4',
-    ),
-    NexoraModelTier(
-      id: 'nexora-coder',
-      label: 'Nexora Coder',
-      subtitle: 'Apps, UI, and debugging',
-      upstream: 'qwen/qwen-2.5-coder-32b-instruct',
-    ),
-    NexoraModelTier(
-      id: 'nexora-deep',
-      label: 'Nexora Deep',
-      subtitle: 'Structured reasoning & plans',
-      upstream: 'deepseek/deepseek-chat',
-    ),
-    NexoraModelTier(
-      id: 'nexora-deepseek-r1',
-      label: 'Nexora Reasoning',
-      subtitle: 'Deep step-by-step thinking',
-      upstream: 'deepseek/deepseek-r1',
-    ),
-    NexoraModelTier(
-      id: 'nexora-kimi',
-      label: 'Nexora Kimi',
-      subtitle: 'Long-context coding & research',
-      upstream: 'moonshotai/kimi-k2',
-    ),
-    NexoraModelTier(
-      id: 'nexora-nemotron',
-      label: 'Nexora Nemotron',
-      subtitle: 'High-speed open-weight model',
-      upstream: 'nvidia/llama-3.1-nemotron-70b-instruct',
+      id: 'nexora-1-small',
+      label: 'NEXORA-1 Small',
+      subtitle: 'Independent ~1B preset (untrained)',
+      upstream: 'nexora-1-small',
     ),
   ];
 
