@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { generateNexora1Nano } from "@/lib/ai/nexora1-local";
+import {
+  buildOpenRouterHeaders,
+  getOpenRouterServerKey,
+  resolveModelOrigin,
+  resolveUpstreamModel,
+} from "@/lib/ai/nexora-cloud";
 
 const requestSchema = z.object({
   model: z.string().max(100).optional(),
@@ -29,11 +35,64 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
   }
 
+  const requestedModel = parsed.data.model?.trim() || "nexora-1-nano";
+  const origin = resolveModelOrigin(requestedModel);
+
+  if (origin === "third_party") {
+    const apiKey = getOpenRouterServerKey();
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "OpenRouter API key is not configured on the server." },
+        { status: 503 }
+      );
+    }
+
+    const upstreamModel = resolveUpstreamModel(requestedModel);
+    try {
+      const upstreamRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: buildOpenRouterHeaders(apiKey, parsed.data.stream),
+        body: JSON.stringify({
+          model: upstreamModel,
+          stream: parsed.data.stream,
+          messages: parsed.data.messages,
+        }),
+      });
+
+      if (!upstreamRes.ok) {
+        const errText = await upstreamRes.text().catch(() => "");
+        return NextResponse.json(
+          { error: errText.slice(0, 300) || `Upstream provider error (${upstreamRes.status}).` },
+          { status: upstreamRes.status === 429 ? 429 : 502 }
+        );
+      }
+
+      if (parsed.data.stream && upstreamRes.body) {
+        return new Response(upstreamRes.body, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            Connection: "keep-alive",
+          },
+        });
+      }
+
+      const data = await upstreamRes.json();
+      return NextResponse.json(data, { status: 200 });
+    } catch {
+      return NextResponse.json(
+        { error: "Failed to reach upstream AI provider." },
+        { status: 502 }
+      );
+    }
+  }
+
   const lastUser = [...parsed.data.messages].reverse().find((m) => m.role === "user");
   const prompt = (lastUser?.content || "Hello").slice(-300);
 
   const selectedModel =
-    parsed.data.model === "nexora-1-tiny" ? "nexora-1-tiny" : "nexora-1-nano";
+    requestedModel === "nexora-1-tiny" ? "nexora-1-tiny" : "nexora-1-nano";
 
   try {
     const reply = await generateNexora1Nano(prompt, 40, { modelId: selectedModel });
@@ -57,9 +116,9 @@ export async function POST(req: NextRequest) {
     const stream = new ReadableStream({
       start(controller) {
         const chunk = JSON.stringify({
-          id: `nexora-1-nano-${Date.now()}`,
+          id: `${selectedModel}-${Date.now()}`,
           object: "chat.completion.chunk",
-          model: "nexora-1-nano",
+          model: selectedModel,
           choices: [{ index: 0, delta: { content: reply }, finish_reason: null }],
         });
         controller.enqueue(encoder.encode(`data: ${chunk}\n\n`));
@@ -78,8 +137,9 @@ export async function POST(req: NextRequest) {
     });
   } catch {
     return NextResponse.json(
-      { error: "NEXORA-1 Nano inference failed on the server." },
+      { error: `${selectedModel} inference failed on the server.` },
       { status: 500 }
     );
   }
 }
+
