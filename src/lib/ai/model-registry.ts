@@ -58,6 +58,26 @@ export const NEXORA_1_MODELS: RegisteredModel[] = [
   },
 ];
 
+export const THIRD_PARTY_CLAUDE_MODELS: RegisteredModel[] = [
+  {
+    id: "claude-opus-5.6",
+    label: "Claude Opus 5.6",
+    subtitle: "Anthropic flagship · 1M ctx · 128K out (OpenRouter)",
+    origin: "third_party",
+    status: "active",
+    runtime: "cloud_proxy",
+  },
+  {
+    id: "claude-opus-5.5",
+    label: "Claude Opus 5.5",
+    subtitle: "Anthropic Opus 5.5 · 1M ctx · 128K out (OpenRouter)",
+    origin: "third_party",
+    status: "active",
+    runtime: "cloud_proxy",
+  },
+];
+
 export function listAllRegisteredModels(): RegisteredModel[] {
-  return [...NEXORA_1_MODELS];
+  return [...THIRD_PARTY_CLAUDE_MODELS, ...NEXORA_1_MODELS];
 }
+
