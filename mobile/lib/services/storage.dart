@@ -34,21 +34,33 @@ class NexoraStorage {
 
   static const List<NexoraModelTier> modelTiers = [
     NexoraModelTier(
+      id: 'claude-opus-5.6',
+      label: 'Claude Opus 5.6',
+      subtitle: 'Anthropic flagship · 1M ctx (OpenRouter)',
+      upstream: 'anthropic/claude-opus-5.6',
+    ),
+    NexoraModelTier(
+      id: 'claude-opus-5.5',
+      label: 'Claude Opus 5.5',
+      subtitle: 'Anthropic Opus 5.5 · 1M ctx (OpenRouter)',
+      upstream: 'anthropic/claude-opus-5.5',
+    ),
+    NexoraModelTier(
       id: 'nexora-1-nano',
       label: 'NEXORA-1 Nano',
-      subtitle: 'Independent ~4.2M Transformer (experimental)',
+      subtitle: 'Independent ~4.2M Transformer (local ONNX)',
       upstream: 'nexora-1-nano',
     ),
     NexoraModelTier(
       id: 'nexora-1-tiny',
       label: 'NEXORA-1 Tiny',
-      subtitle: 'Independent ~30M preset (untrained)',
+      subtitle: 'Independent ~11M Transformer (local ONNX)',
       upstream: 'nexora-1-tiny',
     ),
     NexoraModelTier(
       id: 'nexora-1-mini',
       label: 'NEXORA-1 Mini',
-      subtitle: 'Independent ~150M preset (untrained)',
+      subtitle: 'Independent ~100.7M preset (untrained)',
       upstream: 'nexora-1-mini',
     ),
     NexoraModelTier(
